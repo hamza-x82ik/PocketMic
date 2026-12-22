@@ -12,6 +12,8 @@ java {
 }
 
 kotlin {
+    // The simulated laptop is also used by the app's tests on a device.
+    sourceSets.named("test") { kotlin.srcDir("src/testShared/kotlin") }
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         allWarningsAsErrors.set(true)

@@ -42,7 +42,7 @@ if (-not (Test-Path $manager)) {
 
 Write-Host 'Please read each licence and answer y or n.'
 & $manager --sdk_root=$sdk --licenses
-& $manager --sdk_root=$sdk 'platform-tools' 'platforms;android-37.0' 'build-tools;37.0.0'
+& $manager --sdk_root=$sdk 'platform-tools' 'platforms;android-37.1' 'build-tools;37.0.0'
 if ($LASTEXITCODE -ne 0) { throw 'The SDK packages were not installed. Were all licences accepted?' }
 
 $path = $sdk.Replace('\', '\\').Replace(':', '\:')

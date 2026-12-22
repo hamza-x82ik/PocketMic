@@ -17,7 +17,7 @@ class MicSessionTest {
     private val sessions = mutableListOf<MicSession>()
 
     private fun receiver(onHello: (Hello) -> ByteArray = { FakeReceiver.ready(it) }) =
-        FakeReceiver(identity, onHello).also { receivers += it }
+        FakeReceiver(identity.context, onHello).also { receivers += it }
 
     private fun session(
         receiver: FakeReceiver,

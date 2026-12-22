@@ -7,6 +7,8 @@ composeBom = "2026.12.00"
 activity = "1.13.1"
 zxingEmbedded = "4.3.0"
 junit = "4.13.2"
+testCore = "1.7.0"
+testRunner = "1.7.0"
 
 [libraries]
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
@@ -17,6 +19,9 @@ compose-ui = { module = "androidx.compose.ui:ui" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxingEmbedded" }
 junit = { module = "junit:junit", version.ref = "junit" }
+test-core = { module = "androidx.test:core", version.ref = "testCore" }
+test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }
+test-rules = { module = "androidx.test:rules", version.ref = "testRunner" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

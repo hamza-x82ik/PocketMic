@@ -19,4 +19,18 @@ public static class ToneAnalyzer
         power /= Math.Max(1, samples.Length);
         return power < 1e-12 ? 0 : Math.Min(1, level * level / 2 / power);
     }
+
+    /// <summary>
+    /// The lowest purity of all 50 ms blocks. Short blocks accept the tiny pitch
+    /// changes of the clock correction (0.6 Hz over a whole second would already
+    /// look like distortion), and a single click still spoils its block.
+    /// </summary>
+    public static double WorstPurity(ReadOnlySpan<float> samples, double frequency, int rate)
+    {
+        int block = rate / 20;
+        double worst = 1;
+        for (int i = 0; i + block <= samples.Length; i += block)
+            worst = Math.Min(worst, Purity(samples.Slice(i, block), frequency, rate));
+        return samples.Length < block ? 0 : worst;
+    }
 }

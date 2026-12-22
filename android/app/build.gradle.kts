@@ -13,7 +13,8 @@ val signing = Properties().apply {
 
 android {
     namespace = "io.github.hamzax82ik.pocketmic"
-    compileSdk = 37
+    // The current Compose libraries need 37.1. This only affects compiling, not which phones work.
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
 
     defaultConfig {
         applicationId = "io.github.hamzax82ik.pocketmic"
@@ -21,6 +22,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -50,6 +52,8 @@ android {
 
     buildFeatures { compose = true }
 
+    sourceSets.getByName("androidTest").kotlin.srcDir("../core/src/testShared/kotlin")
+
     lint {
         warningsAsErrors = false
         abortOnError = true
@@ -64,4 +68,8 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.coroutines.android)
     implementation(libs.zxing.embedded)
+    androidTestImplementation(libs.junit)
+    androidTestImplementation(libs.test.core)
+    androidTestImplementation(libs.test.runner)
+    androidTestImplementation(libs.test.rules)
 }

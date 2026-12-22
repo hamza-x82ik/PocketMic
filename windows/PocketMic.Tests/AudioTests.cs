@@ -105,6 +105,51 @@ public class AudioTests
     }
 
     [Fact]
+    public void Block_purity_accepts_clock_correction_but_not_a_click()
+    {
+        // 1000.6 Hz is a 1 kHz tone played 0.06 % faster, which nobody can hear.
+        var tone = new float[48000];
+        for (int i = 0; i < tone.Length; i++) tone[i] = (float)(0.1 * Math.Sin(2 * Math.PI * 1000.6 * i / 48000));
+        Assert.True(ToneAnalyzer.Purity(tone, 1000, 48000) < 0.5);
+        Assert.True(ToneAnalyzer.WorstPurity(tone, 1000.6, 48000) > 0.999);
+
+        tone.AsSpan(20000, 96).Clear();                    // 2 ms of missing sound
+        Assert.True(ToneAnalyzer.WorstPurity(tone, 1000.6, 48000) < 0.99);
+        Assert.Equal(0, ToneAnalyzer.WorstPurity(new float[48000], 1000, 48000));
+    }
+
+    [Theory]
+    [InlineData(48000), InlineData(44100), InlineData(16000)]
+    public void Stream_that_starts_too_deep_stays_clean_and_settles(int rate)
+    {
+        var pipeline = new PlaybackPipeline();
+        pipeline.SetOutputRate(48000);
+        var buffer = new JitterBuffer(rate, JitterOptions.WiFi);
+        pipeline.Attach(buffer);
+        long sample = 0;
+        void Send()
+        {
+            var pcm = new byte[rate / 100 * 2];
+            for (int i = 0; i < pcm.Length; i += 2)
+                System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(
+                    pcm.AsSpan(i), (short)Math.Round(3276.8 * Math.Sin(2 * Math.PI * 1000 * sample++ / rate)));
+            buffer.Write(pcm);
+        }
+        for (int i = 0; i < 5; i++) Send();                // one frame (10 ms) more than wanted
+        var second = new float[48000];
+        for (int s = 0; s < 60; s++)
+        {
+            for (int i = 0; i < second.Length; i += 480) { pipeline.Read(second.AsSpan(i, 480)); Send(); }
+            if (s == 0) continue;                          // fade-in
+            double tone = 1000 * (1 + pipeline.CorrectionPpm / 1e6);
+            Assert.True(ToneAnalyzer.WorstPurity(second, tone, 48000) > 0.99, $"second {s}");
+        }
+        Assert.Equal(0, buffer.Stats.Underflows);
+        Assert.Equal(0, buffer.Stats.DroppedSamples);
+        Assert.InRange(pipeline.CorrectionPpm, -50, 50);
+    }
+
+    [Fact]
     public void Gain_is_applied_and_loud_peaks_stay_below_full_scale()
     {
         var pipeline = new PlaybackPipeline { GainDb = 6.0206f };

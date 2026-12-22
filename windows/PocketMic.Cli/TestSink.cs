@@ -54,11 +54,16 @@ internal sealed class TestSink : IDisposable
             _second.AsSpan(_position).CopyTo(copy);
             _second.AsSpan(0, _position).CopyTo(copy.AsSpan(Rate - _position));
         }
+        // The clock correction changes the pitch slightly. The tone must be exactly there.
+        double correction = _pipeline.CorrectionPpm, tone = 1000 * (1 + correction / 1e6);
+        float peak = 0;
+        foreach (float v in copy) peak = Math.Max(peak, Math.Abs(v));
         return "STATS " + JsonSerializer.Serialize(new
         {
             t = Math.Round(time, 1),
-            toneDb = Math.Round(AudioLevel.ToDb((float)ToneAnalyzer.Level(copy, 1000, Rate)), 1),
-            purity = Math.Round(ToneAnalyzer.Purity(copy, 1000, Rate), 4),
+            toneDb = Math.Round(AudioLevel.ToDb((float)ToneAnalyzer.Level(copy.AsSpan(Rate - Rate / 20), tone, Rate)), 1),
+            peakDb = Math.Round(AudioLevel.ToDb(peak), 1),
+            purity = Math.Round(ToneAnalyzer.WorstPurity(copy, tone, Rate), 4),
             frames = s.Frames,
             missing = s.MissingFrames,
             depthMs = Math.Round(s.Buffer.DepthMs, 1),
@@ -66,7 +71,7 @@ internal sealed class TestSink : IDisposable
             underflows = s.Buffer.Underflows,
             droppedSamples = s.Buffer.DroppedSamples,
             rttMs = Math.Round(s.RoundTripMs, 2),
-            ppm = Math.Round(_pipeline.CorrectionPpm),
+            ppm = Math.Round(correction),
             memoryMb = Environment.WorkingSet / (1024 * 1024),
         });
     }

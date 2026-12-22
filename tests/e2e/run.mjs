@@ -67,7 +67,7 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
     const stats = receiver.lines.filter((l) => l.text.startsWith("STATS ")).map((l) => ({ at: l.time, ...JSON.parse(l.text.slice(6)) }));
     check(code === 0, `sender exit ${code}: ${sender.lines.map((l) => l.text).join(" | ")}`);
     check(stats.length > 5, "no statistics from the receiver");
-    const summary = verify({ stats, live, events, sender, receiver });
+    const summary = verify({ name, stats, live, events, sender, receiver });
     console.log(`PASS  ${name}: ${summary}`);
     return true;
   } catch (e) {
@@ -82,10 +82,12 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
   }
 }
 
-function cleanTone({ stats }) {
+function cleanTone({ stats, name }) {
   const steady = stats.slice(3, -2);
   const last = steady.at(-1);
   // A shared build machine can pause for a moment, so a single disturbed second is tolerated.
+  console.log(`  ${name}: depth ms ${steady.map((s) => s.depthMs).join(" ")}`);
+  console.log(`  ${name}: correction ppm ${steady.map((s) => s.ppm).join(" ")}`);
   const bad = steady.filter((s) => s.purity < 0.99 || Math.abs(s.toneDb + 20) > 0.5).length;
   check(bad <= 2, `${bad} of ${steady.length} seconds were not a clean tone: ${JSON.stringify(steady.slice(0, 6))}`);
   check(last.missing === 0, `${last.missing} frames missing`);
@@ -102,7 +104,7 @@ const results = await Promise.all([
     verify: ({ stats }) => {
       const first = stats[0].t;
       const muted = stats.filter((s) => s.t - first > 10 && s.t - first < 13);
-      check(muted.length > 0 && muted.every((s) => s.toneDb < -90), "sound leaked while muted");
+      check(muted.length > 0 && muted.every((s) => s.peakDb < -90), "sound leaked while muted");
       check(stats.slice(-6, -2).every((s) => s.purity > 0.98), "the tone did not come back after unmuting");
       return "silent while muted, clean afterwards";
     },
