@@ -15,7 +15,7 @@ import kotlin.concurrent.thread
  * Shared by the tests on the PC and the tests on an Android device.
  */
 class FakeReceiver(private val tlsContext: SSLContext, private val onHello: (Hello) -> ByteArray) : Closeable {
-    private var server = ServerSocket(0, 8, InetAddress.getLoopbackAddress())
+    private var server = ServerSocket(0, 8, LOOPBACK)
     val port = server.localPort
     val hellos = CopyOnWriteArrayList<Hello>()
     val frames = CopyOnWriteArrayList<Frame>()
@@ -68,13 +68,16 @@ class FakeReceiver(private val tlsContext: SSLContext, private val onHello: (Hel
     }
 
     fun comeBack() {
-        server = ServerSocket(port, 8, InetAddress.getLoopbackAddress())
+        server = ServerSocket(port, 8, LOOPBACK)
         accept(server)
     }
 
     override fun close() = goOffline()
 
     companion object {
+        /** The IPv4 address, because Android's own loopback constant is the IPv6 one. */
+        private val LOOPBACK: InetAddress = InetAddress.getByName("127.0.0.1")
+
         fun ready(hello: Hello, credential: String? = null): ByteArray = Messages.encode(
             MessageType.READY, Ready.serializer(), Ready(1, "Test laptop", "pcm16", hello.sampleRate, 1, 10, credential),
         )

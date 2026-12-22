@@ -64,8 +64,11 @@ class OnDeviceTest {
 
     private fun shell(command: String) {
         val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes().size }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { while (it.read() >= 0) Unit }
     }
+
+    /** For people to look at. The build job collects the files. */
+    private fun screenshot(name: String) = shell("screencap -p /data/local/tmp/pocketmic-$name.png")
 
     private fun until(seconds: Int, what: String, condition: () -> Boolean) {
         val end = System.nanoTime() + seconds * 1_000_000_000L
@@ -134,6 +137,7 @@ class OnDeviceTest {
             MicService.start(context)
             until(15, "live") { MicService.state.value is SessionState.Live }
             until(10, "audio") { audioFrames() > 50 }
+            screenshot("live")
 
             shell("input keyevent KEYCODE_SLEEP")
             until(5, "screen off") { !context.getSystemService(PowerManager::class.java).isInteractive }
@@ -191,6 +195,8 @@ class OnDeviceTest {
         store.forget()
         ActivityScenario.launch(MainActivity::class.java).use {
             MicService.start(context)
+            Thread.sleep(1000)
+            screenshot("not-paired")
             until(5, "explanation") { (MicService.state.value as? SessionState.Stopped)?.error?.contains("Pair") == true }
         }
     }

@@ -35,6 +35,13 @@ jobs:
         with:
           name: PocketMic-windows-x64-unsigned
           path: dist/PocketMic
+      - name: Start the packaged app
+        run: ./scripts/smoke-windows.ps1
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: windows-screenshot
+          path: dist/screenshot.png
 
   android:
     name: Android tests and APK
@@ -120,6 +127,18 @@ jobs:
       - name: Tests on the emulator
         working-directory: android
         run: ./gradlew :app:connectedDebugAndroidTest
+      - name: Collect screenshots
+        if: always()
+        run: |
+          mkdir -p screenshots
+          for name in live not-paired; do
+            timeout 20 $ANDROID_HOME/platform-tools/adb pull /data/local/tmp/pocketmic-$name.png screenshots/ || true
+          done
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-screenshots
+          path: screenshots
       - name: Emulator output
         if: failure()
         run: |

@@ -4,9 +4,8 @@ Use your Android phone as a wireless microphone for a Windows PC, over your own
 Wi-Fi, a phone hotspot or Bluetooth. No account, no cloud, no internet needed.
 
 > **Status: in development, not ready for daily use.** The code for the features
-> below exists and its core has automated tests, but nothing has been verified on
-> a physical phone and laptop yet, and the Android app has not been compiled yet.
-> There is no release to download.
+> below exists, builds and passes its automated tests, but nothing has been
+> verified on a physical phone and laptop yet. There is no release to download.
 > See [STATUS.md](STATUS.md) for exactly what has and has not been checked.
 
 ## Why
@@ -61,8 +60,9 @@ More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [protocol/v1.md](protocol/v1
 
 ## Installation
 
-There are no releases yet, so both programs have to be built (see below). Then
-follow [docs/INSTALL.md](docs/INSTALL.md).
+There are no releases yet. Build both programs yourself (see below), or sign in to
+GitHub and take the unsigned test builds from the newest successful run under
+[Actions](https://github.com/hamza-x82ik/PocketMic/actions). Then follow [docs/INSTALL.md](docs/INSTALL.md).
 
 Windows **Smart App Control** blocks unsigned programs. If it is on, a PocketMic
 you built yourself will probably not start. See [docs/SIGNING.md](docs/SIGNING.md).
