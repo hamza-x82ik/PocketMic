@@ -33,7 +33,8 @@ For Bluetooth, first pair phone and PC in the normal Bluetooth settings.
 ## Updating
 
 Quit PocketMic from the tray icon, replace the files, start it again. Install a
-new APK over the old one. The pairing is kept.
+new APK over the old one. The pairing is kept if both were signed with the same
+key. Test builds from GitHub Actions are not: uninstall the old one first.
 
 ## Uninstalling
 

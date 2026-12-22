@@ -88,7 +88,9 @@ jobs:
   android-13:
     name: App on an Android 13 emulator
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    env:
+      ANDROID_AVD_HOME: /home/runner/avd
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
@@ -104,17 +106,26 @@ jobs:
       # Uses the SDK that GitHub's image already contains. No licence prompt is answered here.
       - name: Start the emulator
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           tools=$ANDROID_HOME/cmdline-tools/latest/bin
           $tools/sdkmanager 'system-images;android-33;default;x86_64' emulator platform-tools < /dev/null
           $tools/avdmanager create avd -n phone -k 'system-images;android-33;default;x86_64' -d pixel_5 < /dev/null
           nohup $ANDROID_HOME/emulator/emulator -avd phone -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim -camera-back none > emulator.log 2>&1 &
-          timeout 300 $ANDROID_HOME/platform-tools/adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done'
+          for i in $(seq 1 200); do
+            kill -0 $! || { echo "The emulator stopped."; exit 1; }
+            [ "$($ANDROID_HOME/platform-tools/adb shell getprop sys.boot_completed 2>/dev/null)" = 1 ] && exit 0
+            sleep 1
+          done
+          echo "The emulator did not start in time."; exit 1
       - name: Tests on the emulator
         working-directory: android
         run: ./gradlew :app:connectedDebugAndroidTest
       - name: Emulator output
         if: failure()
-        run: tail -50 emulator.log; $ANDROID_HOME/platform-tools/adb logcat -d -t 400 '*:W'
+        run: |
+          tail -50 emulator.log
+          sed -E 's/<[^>]+>//g' android/app/build/outputs/androidTest-results/connected/debug/*.xml | grep -v '^\s*$' | head -120 || true
+          timeout 20 $ANDROID_HOME/platform-tools/adb logcat -d -t 400 '*:W' || true
       - uses: actions/upload-artifact@v5
         if: failure()
         with:

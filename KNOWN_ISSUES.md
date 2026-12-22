@@ -7,11 +7,17 @@
 - Windows Firewall blocks the phone on networks marked *Public* until you allow it.
 - Networks that isolate clients cannot work. Use a hotspot or Bluetooth.
 - TCP can pause on bad Wi-Fi. The pause becomes a short gap.
+- Test APKs from GitHub Actions are signed with a new throwaway key each time.
+  Android refuses to install one over another: uninstall the old one first and
+  pair again. A release APK with a permanent key will not have this problem.
 - Only one phone can be paired at a time.
 - Android 17 adds a local network permission for apps that target it. PocketMic
   targets Android 16, so this is a task for later.
 
 ## For developers
+
+- The clock correction shifts the pitch by up to 0.5 % for some seconds after a
+  burst of network data. Tests must measure the tone at the corrected pitch.
 
 - Java cannot open its internal sockets when the temp folder uses a shortened
   name (`C:\Users\NAME~1`). Gradle then fails with "Unable to establish loopback

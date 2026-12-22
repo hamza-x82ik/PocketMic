@@ -39,6 +39,7 @@ class MicService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private var capture: AudioCapture? = null
     private var session: MicSession? = null
+    private var lastStartId = 0
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
@@ -46,6 +47,7 @@ class MicService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         when (intent?.action) {
             ACTION_START -> if (session == null) begin()
             ACTION_TOGGLE_MUTE -> session?.let {
@@ -90,13 +92,14 @@ class MicService : Service() {
         } else {
             WifiConnector(laptop.hosts, laptop.port, laptop.fingerprint, store::rememberAddress)
         }
-        val current = MicSession(
+        lateinit var current: MicSession
+        current = MicSession(
             SessionConfig(
                 laptop.fingerprint, store.deviceId, store.deviceName,
                 AuthInfo("credential", laptop.credential), mic.sampleRate,
             ),
             connector,
-            onState = { state -> main.post { onSessionState(state) } },
+            onState = { state -> main.post { onSessionState(current, state) } },
         )
         session = current
         mutableMuted.value = false
@@ -109,14 +112,19 @@ class MicService : Service() {
                 current.offer(frame)
             },
             onSilenced = { mutableSilenced.value = it },
-            onFailed = { main.post { finish(SessionState.Stopped("The microphone stopped working. Press Start to try again.")) } },
+            onFailed = {
+                main.post {
+                    if (session === current) finish(SessionState.Stopped("The microphone stopped working. Press Start to try again."))
+                }
+            },
         )
         active = current
         current.start()
     }
 
-    private fun onSessionState(state: SessionState) {
-        if (session == null) return
+    private fun onSessionState(from: MicSession, state: SessionState) {
+        // A late message from the previous session must not end the new one.
+        if (session !== from) return
         if (state is SessionState.Stopped) return finish(state)
         mutableState.value = state
         updateNotification()
@@ -134,7 +142,8 @@ class MicService : Service() {
         mutableSilenced.value = false
         mutableState.value = end
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // With the id, Android keeps the service if the user has already pressed Start again.
+        stopSelf(lastStartId)
     }
 
     override fun onDestroy() {
@@ -231,6 +240,7 @@ class MicService : Service() {
 
         /** Call only while the app is visible and the microphone permission is granted. */
         fun start(context: Context) {
+            if (active != null) return
             mutableState.value = SessionState.Connecting
             context.startForegroundService(Intent(context, MicService::class.java).setAction(ACTION_START))
         }

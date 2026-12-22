@@ -166,6 +166,27 @@ class OnDeviceTest {
     }
 
     @Test
+    fun startRightAfterStopGivesAWorkingSession() {
+        saveLaptop()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            repeat(4) { round ->
+                MicService.start(context)
+                until(15, "live in round $round") { MicService.state.value is SessionState.Live }
+                MicService.stop(context)
+                // Long enough for Stop to be handled, short enough that the old session is still closing.
+                until(5, "stop in round $round") { MicService.state.value is SessionState.Stopped }
+            }
+            MicService.start(context)
+            until(15, "live") { MicService.state.value is SessionState.Live }
+            Thread.sleep(1500)
+            assertTrue("${MicService.state.value}", MicService.state.value is SessionState.Live)
+            val before = audioFrames()
+            Thread.sleep(1000)
+            assertTrue(audioFrames() > before + 50)
+        }
+    }
+
+    @Test
     fun startWithoutPairingExplainsTheProblem() {
         store.forget()
         ActivityScenario.launch(MainActivity::class.java).use {

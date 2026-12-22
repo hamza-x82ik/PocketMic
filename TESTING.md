@@ -6,10 +6,16 @@
 |---|---|
 | Windows unit and server tests | `bash scripts/test-windows.sh` |
 | Phone core tests | `cd android` then `./gradlew :core:test` |
+| App on an Android emulator or phone (replaces the stored pairing) | `./gradlew :app:connectedDebugAndroidTest` |
 | Both together, over real TCP and TLS | `node tests/e2e/run.mjs` after building `pocketmic-cli` and `:sender-cli:installDist` |
 
 With the project-local tools, run `. scripts/env.sh` first (Git Bash). All
 automated tests use synthetic sound. GitHub Actions runs all of them on each push.
+
+The emulator tests run the real app on Android 13 against a simulated laptop.
+They cover the Android Keystore, Android's TLS, the microphone service with the
+screen off, mute, reconnection and quick restarts. The emulator's microphone and
+network are not real ones.
 
 The end-to-end test replaces two things: a tone instead of the microphone and a
 measuring sink instead of the sound card. It proves nothing about real Wi-Fi,

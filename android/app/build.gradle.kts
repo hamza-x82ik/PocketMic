@@ -52,7 +52,7 @@ android {
 
     buildFeatures { compose = true }
 
-    sourceSets.getByName("androidTest").kotlin.srcDir("../core/src/testShared/kotlin")
+    sourceSets.getByName("androidTest").kotlin.directories.add("../core/src/testShared/kotlin")
 
     lint {
         warningsAsErrors = false

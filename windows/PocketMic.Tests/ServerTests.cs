@@ -53,9 +53,9 @@ public sealed class ServerTests : IAsyncLifetime
         Assert.Fail("Condition was not reached in time.");
     }
 
-    private async Task<Phone> Connect(string id, string kind, string value, int rate = 48000, int version = 1, bool muted = false)
+    private async Task<Phone> Connect(string id, string kind, string value, int rate = 48000, int version = 1, bool muted = false, int? port = null)
     {
-        var phone = await Phone.OpenAsync(_tcp.Port, _identity.Fingerprint);
+        var phone = await Phone.OpenAsync(port ?? _tcp.Port, _identity.Fingerprint);
         await phone.Send(MessageType.Hello, new HelloMessage(version, id, "Test phone", new AuthInfo(kind, value),
             "pcm16", rate, 1, 10, muted), MessageJson.Default.HelloMessage);
         return phone;
@@ -95,6 +95,37 @@ public sealed class ServerTests : IAsyncLifetime
         await phone.SendAudio(10, 480, 0);                 // 8 and 9 are missing
         await Until(() => _server.CurrentSession?.Frames == 9);
         Assert.Equal(2, _server.CurrentSession!.MissingFrames);
+    }
+
+    /// <summary>
+    /// Bluetooth sockets have the same Windows class as these TCP sockets, so this
+    /// tests everything in Bluetooth mode except the radio and the service lookup.
+    /// </summary>
+    [Fact]
+    public async Task Bluetooth_path_pairs_streams_and_recovers_over_a_simulated_radio()
+    {
+        var bluetooth = new BluetoothTransport(_server, _ => { });
+        using var listener = new Windows.Networking.Sockets.StreamSocketListener();
+        listener.ConnectionReceived += (sender, e) => _ = bluetooth.HandleAsync(e.Socket, _stop.Token);
+        await listener.BindEndpointAsync(new Windows.Networking.HostName("127.0.0.1"), "");
+        int port = int.Parse(listener.Information.LocalPort);
+
+        string credential;
+        await using (var phone = await Connect("p", "token", _pairing.Open().Token, 16000, port: port))
+        {
+            credential = (await phone.Expect(MessageType.Ready, MessageJson.Default.ReadyMessage)).Credential!;
+            Assert.Equal(TransportKind.Bluetooth, _server.CurrentSession!.Transport);
+            Assert.Equal(60, _server.CurrentSession.Buffer.TargetMs, 1);
+            for (uint i = 0; i < 300; i++) await phone.SendAudio(i, 160, 16384);
+            await Until(() => _server.CurrentSession?.Frames == 300);
+            Assert.Equal(0, _server.CurrentSession!.MissingFrames);
+            Assert.True(_server.CurrentSession.Buffer.DepthMs <= 200);
+        }
+        // The phone went out of range without saying goodbye.
+        await Until(() => _server.State == ReceiverState.Waiting);
+        await using var again = await Connect("p", "credential", credential, 16000, port: port);
+        await again.Expect(MessageType.Ready, MessageJson.Default.ReadyMessage);
+        Assert.Equal(ReceiverState.Live, _server.State);
     }
 
     [Fact]

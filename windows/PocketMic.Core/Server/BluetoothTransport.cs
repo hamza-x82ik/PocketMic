@@ -85,7 +85,7 @@ public sealed class BluetoothTransport(ReceiverServer server, Action<string> log
         }
     }
 
-    private async Task HandleAsync(StreamSocket socket, CancellationToken ct)
+    internal async Task HandleAsync(StreamSocket socket, CancellationToken ct)
     {
         using (socket)
         {
