@@ -11,23 +11,29 @@ What the words mean:
 
 **Nothing has been physically verified yet.**
 
-All 55 Windows tests passed locally on 22 December 2026. Later that day the
-resampler was made faster and three bugs were fixed. Protocol, security and server
-tests passed again after the fixes, and the audio tests passed one by one. The
-faster resampler itself is **compiled but untested**, because Smart App Control
-now blocks new test builds on the development laptop. GitHub Actions has to run them.
+Results from GitHub Actions on 22 December 2026:
 
-All 23 tests of the phone core pass (22 December 2026).
+| What | Result |
+|---|---|
+| Windows tests | 60 of 60 pass |
+| Phone core tests | 26 of 26 pass |
+| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass (simulated sound) |
+| Android app | Compiles, lint passes, debug APK built |
+| App on an Android 13 emulator | All tests pass: pairing, TLS, encrypted storage, microphone, screen off, mute, reconnection, quick restarts (simulated laptop) |
+| Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
+
+On the development laptop, Smart App Control blocks new builds, so the Windows
+programs are tested only on GitHub's machines for now.
 
 ## Phase 0: environment
 
 - [x] Hardware and tools inspected
 - [x] Project-local .NET SDK, JDK, Gradle and GitHub CLI
 - [x] Protocol and shared fixtures frozen before coding
-- [ ] Android SDK (the owner has to accept Google's license)
+- [ ] Local Android SDK (optional, the owner has to accept Google's license)
 - [ ] VB-CABLE installed (the owner has to install it)
 - [ ] Windows allows the receiver to run (blocked by Smart App Control, see docs/SIGNING.md)
-- [ ] Public GitHub repository (the owner has to sign in)
+- [x] Public GitHub repository with automated builds
 
 ## Phase 1: Windows receiver
 
@@ -40,15 +46,15 @@ All 23 tests of the phone core pass (22 December 2026).
 ## Phase 2: Android app
 
 - [x] Frame assembly, queue, gain, meter maths: auto-tested
-- [x] Capture, foreground service, permissions, notification, screen: written, **not compiled yet**
-- [ ] Debug APK: pending Android SDK or GitHub Actions
+- [x] Capture, foreground service, notification, screen: auto-tested on an emulator
+- [x] Debug APK: built by GitHub Actions
 - [ ] Screen lock, calls, permission changes: pending phone
 
 ## Phase 3: Wi-Fi
 
 - [x] Receiver protocol, TLS, pairing, one phone at a time: auto-tested
 - [x] Phone protocol, pinning, reconnection: auto-tested against a simulated laptop
-- [x] End-to-end scenarios: written, pending a machine that may run the receiver
+- [x] End-to-end scenarios (three sample rates, mute, 10 s link loss, receiver restart): simulated
 - [ ] 30 seconds of speech recorded offline: pending
 - [ ] One real voice app: pending
 
@@ -59,20 +65,20 @@ All 23 tests of the phone core pass (22 December 2026).
 
 ## Phase 5: Bluetooth
 
-- [x] Windows RFCOMM service: compiled
-- [x] Phone RFCOMM client, paired-device list, 16 kHz mode: written, not compiled yet
+- [x] Windows RFCOMM service: compiled. Its stream handling is auto-tested over a simulated radio
+- [x] Phone RFCOMM client, paired-device list, 16 kHz mode: compiled
 - [ ] First Bluetooth connection: pending
 - [ ] 30-minute recording without a router: pending
 
 ## Phase 6: packaging
 
-- [x] Windows window and tray icon: compiled
-- [ ] Self-contained Windows build
+- [x] Windows window and tray icon: starts on a GitHub machine (auto-tested)
+- [x] Self-contained Windows build: built by GitHub Actions, unsigned
 - [ ] Signed Windows build: see docs/SIGNING.md
 - [ ] Signed release APK: needs a key owned by the owner
 
 ## Next exact action
 
-Push to GitHub. GitHub Actions then compiles the Android app for the first time
-and runs the Windows and end-to-end tests. Fix what fails, then do the physical
-checklist in TESTING.md.
+The owner chooses a signing route (docs/SIGNING.md) so that the receiver can run
+on the laptop, and installs VB-CABLE. Then work through the physical checklist in
+TESTING.md, starting with the first working microphone.

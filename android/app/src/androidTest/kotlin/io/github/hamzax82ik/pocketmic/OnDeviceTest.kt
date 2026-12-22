@@ -139,6 +139,11 @@ class OnDeviceTest {
             MicService.start(context)
             until(15, "live") { MicService.state.value is SessionState.Live }
             until(10, "audio") { audioFrames() > 50 }
+            val notifications = context.getSystemService(NotificationManager::class.java)
+            until(5, "notification with Mute and Stop") {
+                notifications.activeNotifications.singleOrNull()?.notification?.actions?.map { a -> a.title } == listOf("Mute", "Stop")
+            }
+            Thread.sleep(1000)
             screenshot("live")
 
             shell("input keyevent KEYCODE_SLEEP")
@@ -164,7 +169,7 @@ class OnDeviceTest {
             until(5, "stopped") { MicService.state.value is SessionState.Stopped }
             assertNull((MicService.state.value as SessionState.Stopped).error)
             until(5, "notification removed") {
-                context.getSystemService(NotificationManager::class.java).activeNotifications.isEmpty()
+                notifications.activeNotifications.isEmpty()
             }
             // The microphone is free again.
             AudioCapture.open(listOf(48000), false).let { capture -> assertNotNull(capture); capture!!.stop() }
