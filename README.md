@@ -4,8 +4,9 @@ Use your Android phone as a wireless microphone for a Windows PC, over your own
 Wi-Fi, a phone hotspot or Bluetooth. No account, no cloud, no internet needed.
 
 > **Status: in development, not ready for daily use.** The code for the features
-> below exists and is covered by automated tests, but nothing has been verified on
-> a physical phone and laptop yet. There is no release to download.
+> below exists and its core has automated tests, but nothing has been verified on
+> a physical phone and laptop yet, and the Android app has not been compiled yet.
+> There is no release to download.
 > See [STATUS.md](STATUS.md) for exactly what has and has not been checked.
 
 ## Why

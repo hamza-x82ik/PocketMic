@@ -28,7 +28,7 @@ class TestIdentity {
             keytool, "-genkeypair", "-alias", "t", "-keyalg", "EC", "-groupname", "secp256r1", "-dname", "CN=Test",
             "-storetype", "PKCS12", "-keystore", file.path, "-storepass", "testing",
         ).redirectErrorStream(true).start()
-        process.inputStream.readBytes()
+        process.inputStream.use { it.copyTo(java.io.OutputStream.nullOutputStream()) }.let { }
         check(process.waitFor(20, TimeUnit.SECONDS) && process.exitValue() == 0)
         val store = KeyStore.getInstance("PKCS12").apply { file.inputStream().use { load(it, "testing".toCharArray()) } }
         folder.deleteRecursively()

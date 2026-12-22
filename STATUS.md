@@ -17,6 +17,8 @@ tests passed again after the fixes, and the audio tests passed one by one. The
 faster resampler itself is **compiled but untested**, because Smart App Control
 now blocks new test builds on the development laptop. GitHub Actions has to run them.
 
+All 23 tests of the phone core pass (22 December 2026).
+
 ## Phase 0: environment
 
 - [x] Hardware and tools inspected
@@ -37,7 +39,7 @@ now blocks new test builds on the development laptop. GitHub Actions has to run 
 
 ## Phase 2: Android app
 
-- [x] Frame assembly, queue, gain, meter maths: written, tests being run
+- [x] Frame assembly, queue, gain, meter maths: auto-tested
 - [x] Capture, foreground service, permissions, notification, screen: written, **not compiled yet**
 - [ ] Debug APK: pending Android SDK or GitHub Actions
 - [ ] Screen lock, calls, permission changes: pending phone
@@ -45,7 +47,7 @@ now blocks new test builds on the development laptop. GitHub Actions has to run 
 ## Phase 3: Wi-Fi
 
 - [x] Receiver protocol, TLS, pairing, one phone at a time: auto-tested
-- [x] Phone protocol, pinning, reconnection: written, tests being run
+- [x] Phone protocol, pinning, reconnection: auto-tested against a simulated laptop
 - [x] End-to-end scenarios: written, pending a machine that may run the receiver
 - [ ] 30 seconds of speech recorded offline: pending
 - [ ] One real voice app: pending
@@ -71,5 +73,6 @@ now blocks new test builds on the development laptop. GitHub Actions has to run 
 
 ## Next exact action
 
-Run the Kotlin tests, compile the app, run the end-to-end scenarios on GitHub
-Actions, then do the physical checklist in TESTING.md.
+Push to GitHub. GitHub Actions then compiles the Android app for the first time
+and runs the Windows and end-to-end tests. Fix what fails, then do the physical
+checklist in TESTING.md.
