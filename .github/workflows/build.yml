@@ -54,9 +54,9 @@ jobs:
           distribution: microsoft
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
-      - name: Tests, lint and debug APK
+      - name: Tests, lint, debug APK and unsigned release APK
         working-directory: android
-        run: ./gradlew :core:test :app:lintDebug :app:assembleDebug --continue
+        run: ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
       - uses: actions/upload-artifact@v5
         if: success()
         with:
@@ -127,9 +127,10 @@ jobs:
       - name: Tests on the emulator
         working-directory: android
         run: ./gradlew :app:connectedDebugAndroidTest
-      - name: Collect screenshots
+      - name: Collect results and screenshots
         if: always()
         run: |
+          grep -hoE '<testsuite [^>]*|<testcase name="[^"]*"' android/app/build/outputs/androidTest-results/connected/debug/*.xml || true
           mkdir -p screenshots
           for name in live not-paired; do
             timeout 20 $ANDROID_HOME/platform-tools/adb pull /data/local/tmp/pocketmic-$name.png screenshots/ || true

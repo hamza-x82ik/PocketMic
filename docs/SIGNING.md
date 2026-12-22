@@ -61,6 +61,31 @@ publisher, and every release needs a manual approval.
 
 Nothing has been submitted or bought. Applying needs the owner's decision.
 
+## The phone app
+
+Android accepts an update only if it has the same key as the installed app, so
+releases need one permanent key. It is free and self-made. The owner creates it
+once and types the password. Nobody else, including an AI assistant, should see it.
+
+1. Create the key outside the repository and keep a backup. If it is lost, users
+   have to uninstall the app before they can install a newer one.
+
+   ```powershell
+   keytool -genkeypair -keystore "$HOME\pocketmic-release.jks" -alias pocketmic -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=PocketMic"
+   ```
+
+2. Create `android/signing.properties`. Git ignores this file. Use `/` in the path.
+
+   ```
+   storeFile=C:/Users/YOUR_NAME/pocketmic-release.jks
+   storePassword=...
+   keyAlias=pocketmic
+   keyPassword=...
+   ```
+
+3. Build with `./gradlew :app:assembleRelease`. The signed APK is in
+   `android/app/build/outputs/apk/release`.
+
 [faq]: https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions
 [store]: https://learn.microsoft.com/en-us/windows/apps/publish/partner-center/open-a-developer-account
 [sign]: https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/code-signing-for-smart-app-control

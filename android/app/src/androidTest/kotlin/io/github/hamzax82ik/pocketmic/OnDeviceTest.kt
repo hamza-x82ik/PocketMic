@@ -64,7 +64,9 @@ class OnDeviceTest {
 
     private fun shell(command: String) {
         val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        ParcelFileDescriptor.AutoCloseInputStream(output).use { while (it.read() >= 0) Unit }
+        ParcelFileDescriptor.AutoCloseInputStream(output).use { stream ->
+            while (stream.read() >= 0) { /* wait until the command has finished */ }
+        }
     }
 
     /** For people to look at. The build job collects the files. */

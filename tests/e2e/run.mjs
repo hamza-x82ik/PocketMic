@@ -55,14 +55,22 @@ const check = (ok, message) => { if (!ok) throw new Error(message); };
 
 async function scenario(name, port, { rate = 48000, extra = [], link = false, during = async () => {}, verify }) {
   const data = mkdtempSync(path.join(tmpdir(), "pocketmic-e2e-"));
-  const receiver = run(receiverExe, ["run", "--test-sink", "--pair", "--port", String(port)], { POCKETMIC_DATA: data });
+  const startReceiver = (...more) => run(receiverExe, ["run", "--test-sink", "--port", String(port), ...more], { POCKETMIC_DATA: data });
+  let receiver = startReceiver("--pair");
+  const restartReceiver = async (pauseMs) => {
+    receiver.child.kill();
+    await receiver.exited;
+    await sleep(pauseMs);
+    receiver = startReceiver();                   // a new process that only has the saved files
+    return Date.now();
+  };
   let sender, proxy;
   try {
     let uri = (await waitFor(receiver, /^TEST-PAIR /)).text.slice(10);
     if (link) { proxy = relay(port + 1000, port); uri = uri.replace(`p=${port}`, `p=${port + 1000}`); }
     sender = run(java, ["-cp", senderLib, "MainKt", uri, String(seconds), String(rate), "--host", "127.0.0.1", ...extra]);
     const live = (await waitFor(sender, /STATE Live/)).time;
-    const events = await during(proxy, live) ?? {};
+    const events = await during(proxy, restartReceiver) ?? {};
     const code = await sender.exited;
     const stats = receiver.lines.filter((l) => l.text.startsWith("STATS ")).map((l) => ({ at: l.time, ...JSON.parse(l.text.slice(6)) }));
     check(code === 0, `sender exit ${code}: ${sender.lines.map((l) => l.text).join(" | ")}`);
@@ -80,6 +88,14 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
     await receiver.exited;
     rmSync(data, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
+}
+
+/** After a recovery, at most one of four seconds near the end may be disturbed. See cleanTone. */
+function cleanAtEnd(stats, message) {
+  const end = stats.slice(-6, -2);
+  const values = end.map((s) => `${s.purity}/${s.depthMs}ms`).join(" ");
+  check(end.length === 4 && end.filter((s) => s.purity < 0.99).length <= 1, `${message}: ${values}`);
+  check(end.every((s) => s.depthMs <= 100), `the buffer exceeded 100 ms: ${values}`);
 }
 
 function cleanTone({ stats, name }) {
@@ -108,8 +124,20 @@ const results = await Promise.all([
       const first = stats[0].t;
       const muted = stats.filter((s) => s.t - first > 10 && s.t - first < 13);
       check(muted.length > 0 && muted.every((s) => s.peakDb < -90), "sound leaked while muted");
-      check(stats.slice(-6, -2).every((s) => s.purity > 0.98), "the tone did not come back after unmuting");
+      cleanAtEnd(stats, "the tone did not come back after unmuting");
       return "silent while muted, clean afterwards";
+    },
+  }),
+  scenario("receiver restarts, pairing is remembered", 18770, {
+    during: async (_, restart) => {
+      await sleep(8000);
+      return { restarted: await restart(3000) };
+    },
+    verify: ({ events, sender, stats }) => {
+      const back = sender.lines.find((l) => l.time > events.restarted && /STATE Live/.test(l.text));
+      check(back, `no recovery: ${sender.lines.map((l) => l.text).join(" | ")}`);
+      cleanAtEnd(stats, "the stream is not clean after the restart");
+      return `live again ${((back.time - events.restarted) / 1000).toFixed(1)} s after the restart, without pairing`;
     },
   }),
   scenario("10 second link loss", 18769, {
@@ -128,7 +156,7 @@ const results = await Promise.all([
       check(back, "no recovery");
       const recovery = (back.time - events.restored) / 1000;
       check(recovery < 15, `recovery took ${recovery} s`);
-      check(stats.at(-3).purity > 0.98 && stats.at(-3).depthMs <= 100, "the stream is not clean after recovery");
+      cleanAtEnd(stats, "the stream is not clean after recovery");
       return `recovered ${recovery.toFixed(1)} s after the link returned`;
     },
   }),

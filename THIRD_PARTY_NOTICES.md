@@ -11,7 +11,8 @@ PocketMic uses these libraries. Their copyright belongs to their authors.
 | [AndroidX and Jetpack Compose](https://github.com/androidx/androidx) | Android app | Apache 2.0 |
 | [ZXing](https://github.com/zxing/zxing) and [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) | Android app | Apache 2.0 |
 
-Development only, not distributed: xUnit (Apache 2.0), JUnit 4 (EPL 1.0), Gradle (Apache 2.0).
+Development only, not distributed: xUnit (Apache 2.0), JUnit 4 (EPL 1.0),
+AndroidX Test (Apache 2.0), Gradle (Apache 2.0).
 
 VB-CABLE is a separate product of VB-Audio with its own terms. It is not included
 in this repository or in any PocketMic download.
