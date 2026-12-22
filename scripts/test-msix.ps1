@@ -19,14 +19,14 @@ Copy-Item $Package $copy
 $certificate = New-SelfSignedCertificate -Type Custom -Subject $Publisher -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My `
     -TextExtension '2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}'
 $public = Join-Path $folder 'test.cer'
-Export-Certificate $certificate -FilePath $public | Out-Null
-$trusted = Import-Certificate $public -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+Export-Certificate -Cert $certificate -FilePath $public | Out-Null
+$trusted = Import-Certificate -FilePath $public -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 $app = $null
 try {
     & "$bin\signtool.exe" sign /fd SHA256 /sha1 $certificate.Thumbprint $copy
     if ($LASTEXITCODE -ne 0) { throw 'Signing the test copy failed.' }
 
-    Add-AppxPackage $copy
+    Add-AppxPackage -Path $copy
     $installed = Get-AppxPackage $Name
     if (-not $installed) { throw 'The package is not installed.' }
     Write-Host "Installed: $($installed.PackageFullName)"
