@@ -76,7 +76,8 @@ Only the owner can do this, because it needs an identity check and agreeing to t
 
 Result of Microsoft's *Windows App Certification Kit* on 22 December 2026: overall
 **Warning**. All required checks pass except one warning. It says the program file
-does not declare support for different screen scales. One optional check fails, because
+does not declare support for different screen scales. The app sets this when it
+starts, which the kit probably does not see. One optional check fails, because
 parts of the .NET runtime and its start file are able to start other programs.
 Passing this kit does not mean that Microsoft will approve the app.
 
