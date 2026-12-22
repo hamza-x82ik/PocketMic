@@ -1,0 +1,53 @@
+import io.github.hamzax82ik.pocketmic.core.*
+import java.util.concurrent.locks.LockSupport
+import kotlin.math.PI
+import kotlin.math.sin
+import kotlin.system.exitProcess
+
+/**
+ * Development tool. It uses the same code as the phone app to connect to a real
+ * receiver, but sends a synthetic 1 kHz tone at -20 dB instead of a microphone.
+ *
+ * Usage: sender-cli PAIRING_URI SECONDS [RATE] [--mute-at S] [--unmute-at S] [--host H]
+ */
+fun main(args: Array<String>) {
+    fun option(name: String) = args.indexOf(name).takeIf { it >= 0 }?.let { args.getOrNull(it + 1) }
+    val offer = args.getOrNull(0)?.let { PairingOffer.parse(it) }
+    val seconds = args.getOrNull(1)?.toIntOrNull()
+    if (offer == null || seconds == null) {
+        System.err.println("Usage: sender-cli PAIRING_URI SECONDS [RATE] [--mute-at S] [--unmute-at S] [--host H]")
+        exitProcess(2)
+    }
+    val rate = args.getOrNull(2)?.toIntOrNull() ?: 48000
+    val muteAt = option("--mute-at")?.toInt()
+    val unmuteAt = option("--unmute-at")?.toInt()
+    val hosts = option("--host")?.let { listOf(it) } ?: offer.hosts
+
+    var failed = false
+    val session = MicSession(
+        SessionConfig(offer.fingerprint, "sender-cli", "Test sender", AuthInfo("token", offer.token), rate),
+        TcpConnector(hosts, offer.port),
+        onState = {
+            println("STATE $it")
+            if (it is SessionState.Stopped && it.error != null) failed = true
+        },
+    )
+    session.start()
+
+    val frameSize = rate / 100
+    val start = System.nanoTime()
+    var sample = 0L
+    for (frame in 0 until seconds * 100) {
+        val due = start + frame * 10_000_000L
+        while (System.nanoTime() < due) LockSupport.parkNanos(due - System.nanoTime())
+        if (failed) break
+        if (frame == muteAt?.times(100)) session.setMuted(true)
+        if (frame == unmuteAt?.times(100)) session.setMuted(false)
+        session.offer(ShortArray(frameSize) { (3276.8 * sin(2 * PI * 1000 * (sample++) / rate)).toInt().toShort() })
+    }
+    val stats = session.stats
+    println("SENT frames=${stats.framesSent} dropped=${stats.framesDropped} rttMs=${stats.roundTripMs} connections=${stats.connections}")
+    session.stop()
+    Thread.sleep(700)
+    exitProcess(if (failed) 1 else 0)
+}

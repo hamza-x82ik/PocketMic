@@ -1,0 +1,52 @@
+# Local toolchain and machine-specific settings
+.tools/
+local.properties
+*.user
+.vs/
+.idea/
+.vscode/
+*.iml
+.env
+.env.*
+
+# Build output
+bin/
+obj/
+build/
+out/
+dist/
+.gradle/
+.kotlin/
+TestResults/
+*.apk
+*.aab
+*.exe
+*.msi
+
+# Secrets and signing material - never commit
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.pem
+*.key
+keystore.properties
+signing.properties
+
+# Audio captures and logs
+*.wav
+*.pcm
+*.mp3
+*.m4a
+*.flac
+*.log
+
+# Private notes that describe one person's machine
+PocketMic-Roadmap.md
+HANDOFF.md
+*.local.md
+.claude/
+
+# Third-party driver packages must never be redistributed
+VBCABLE*/
+VBCABLE*

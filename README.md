@@ -1,0 +1,107 @@
+# PocketMic
+
+Use your Android phone as a wireless microphone for a Windows PC, over your own
+Wi-Fi, a phone hotspot or Bluetooth. No account, no cloud, no internet needed.
+
+> **Status: in development, not ready for daily use.** The code for the features
+> below exists and is covered by automated tests, but nothing has been verified on
+> a physical phone and laptop yet. There is no release to download.
+> See [STATUS.md](STATUS.md) for exactly what has and has not been checked.
+
+## Why
+
+A laptop microphone breaks, and the usual phone-as-microphone apps work on the
+first day and fail on the second. PocketMic is a small, open alternative built
+around one goal: it should still connect tomorrow.
+
+## Features
+
+| Feature | State |
+|---|---|
+| Wi-Fi and hotspot streaming, encrypted | Implemented, automated tests, physical test pending |
+| QR code or manual pairing, one trusted phone | Implemented, automated tests, physical test pending |
+| Automatic reconnection, no delayed old speech | Implemented, automated tests, physical test pending |
+| Finds the laptop again when its address changes | Implemented, physical test pending |
+| Mute, sensitivity, live level meter | Implemented, physical test pending |
+| Works with the screen locked | Implemented, physical test pending |
+| Bluetooth Classic mode without any network | Implemented, physical test pending |
+| Windows tray app with self-test and diagnostics | Implemented, physical test pending |
+| Noise and echo reduction using the phone's own filters | Implemented, physical test pending |
+| Signed Windows download | Planned |
+| iOS, macOS, Linux, internet streaming | Not planned |
+
+## How it works
+
+```mermaid
+flowchart LR
+    subgraph Phone
+        M[Microphone] --> G[Sensitivity] --> Q[100 ms queue]
+    end
+    Q -- "TLS over Wi-Fi or Bluetooth" --> J
+    subgraph Windows PC
+        J[Jitter buffer] --> R[Clock correction] --> V[Volume and limiter] --> C[CABLE Input]
+        C --> O[CABLE Output]
+    end
+    O --> A[Discord, Zoom, ChatGPT, ...]
+```
+
+Windows apps cannot see a phone directly. PocketMic plays the phone's sound into
+[VB-CABLE](https://vb-audio.com/Cable/), a separate virtual sound cable. Voice
+apps then use **CABLE Output** as their microphone. VB-CABLE is not part of this
+project and is not included.
+
+More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [protocol/v1.md](protocol/v1.md).
+
+## Technology
+
+- **Phone:** Kotlin, AudioRecord, a foreground service, Jetpack Compose. Android 8 or newer.
+- **PC:** C# on .NET 10, WASAPI through NAudio, Windows Forms. Windows 10 version 2004 or newer, 64-bit.
+- **Link:** TLS with a pinned certificate over TCP or Bluetooth RFCOMM, 16-bit PCM.
+
+## Installation
+
+There are no releases yet, so both programs have to be built (see below). Then
+follow [docs/INSTALL.md](docs/INSTALL.md).
+
+Windows **Smart App Control** blocks unsigned programs. If it is on, a PocketMic
+you built yourself will probably not start. See [docs/SIGNING.md](docs/SIGNING.md).
+
+## Usage
+
+1. Start PocketMic on the PC. It selects **CABLE Input** by itself.
+2. Choose **Pair phone** and scan the code with the PocketMic app. This is needed only once.
+3. Press **Start** on the phone. You can lock the screen now.
+4. In your voice app, select **CABLE Output** as the microphone.
+
+## Building
+
+| Part | Needs | Command |
+|---|---|---|
+| Windows | .NET 10 SDK | `dotnet build windows/PocketMic.slnx -c Release` |
+| Android | JDK 21, Android SDK | `cd android` then `./gradlew :app:assembleDebug` |
+
+`scripts/setup-android-sdk.ps1` installs the Android SDK into this folder after
+you accept Google's terms. Tests are described in [TESTING.md](TESTING.md).
+
+## Roadmap
+
+1. Verify Wi-Fi mode on real hardware, including the next-day test.
+2. Verify Bluetooth mode without any network.
+3. Signed builds and a first release.
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it.
+Sound goes only from your phone to your paired PC. It is never recorded.
+See [SECURITY.md](SECURITY.md).
+
+## Problems?
+
+See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) and [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
+## Contributing and license
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). PocketMic is
+released under the [MIT License](LICENSE). Libraries it uses are listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

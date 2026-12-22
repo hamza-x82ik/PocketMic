@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PocketMic.App/PocketMic.App.csproj" />
+  <Project Path="PocketMic.Cli/PocketMic.Cli.csproj" />
+  <Project Path="PocketMic.Core/PocketMic.Core.csproj" />
+  <Project Path="PocketMic.Tests/PocketMic.Tests.csproj" />
+</Solution>

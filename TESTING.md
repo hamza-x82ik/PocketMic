@@ -1,0 +1,60 @@
+# Testing
+
+## Automated tests
+
+| What | Command |
+|---|---|
+| Windows unit and server tests | `bash scripts/test-windows.sh` |
+| Phone core tests | `cd android` then `./gradlew :core:test` |
+| Both together, over real TCP and TLS | `node tests/e2e/run.mjs` after building `pocketmic-cli` and `:sender-cli:installDist` |
+
+With the project-local tools, run `. scripts/env.sh` first (Git Bash). All
+automated tests use synthetic sound. GitHub Actions runs all of them on each push.
+
+The end-to-end test replaces two things: a tone instead of the microphone and a
+measuring sink instead of the sound card. It proves nothing about real Wi-Fi,
+Bluetooth, VB-CABLE or phone behaviour.
+
+## Physical checklist
+
+Write down date, versions, phone, PC and result. Use headphones on the PC.
+
+### First working microphone
+
+- [ ] **Test microphone path** passes with VB-CABLE
+- [ ] Pair with the QR code
+- [ ] Record 30 seconds from CABLE Output in Sound Recorder and understand every word
+- [ ] Repeat with the router's internet cable unplugged
+- [ ] Mute and unmute: silence begins at once
+- [ ] Use it in one real voice app
+
+### Reliability
+
+| Test | Pass if | Result |
+|---|---|---|
+| Restart both devices, repeat the next day | Connects without reinstalling or pairing | |
+| Router without internet | Clear recording | |
+| Phone hotspot | Clear recording | |
+| Screen locked for 30 minutes | No disconnect, growing delay or silence | |
+| Wi-Fi off for 10 seconds | Back within 15 seconds, no old speech, mute state kept | |
+| Stop while reconnecting | No further attempts, microphone icon gone | |
+| Wrong code, second phone | Refused with a clear message | |
+| Remove or disable CABLE Input | Visible error, nothing on the speakers | |
+| Refuse the microphone permission | Clear message, can be repeated | |
+| Phone call during use | "Interrupted", continues afterwards | |
+| Laptop sleep and wake | Works after pressing Start again | |
+| Start and Stop 20 times | Always connects | |
+
+### Bluetooth, with Wi-Fi and mobile data off
+
+- [ ] Pair, connect and record 30 seconds
+- [ ] 30 minutes with the screen locked
+- [ ] Mute, reconnect after walking away, next day
+- [ ] The same with Bluetooth headphones connected
+
+### Delay
+
+Use a separate recorder that hears both a clap and its playback, quietly. Measure
+the gap in the waveform ten times. Report the median and the worst value and how
+the sound was played back. The first Wi-Fi goal is a median below 150 ms. Buffer
+sizes and round-trip times are not end-to-end delay.
