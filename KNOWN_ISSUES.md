@@ -2,6 +2,8 @@
 
 - **Smart App Control blocks unsigned builds.** See [docs/SIGNING.md](docs/SIGNING.md).
 - **Nothing has been tested on physical devices yet.** See [STATUS.md](STATUS.md).
+- **The name PocketMic is already used** by another app in the Microsoft Store. A
+  Store version needs a new name. See [docs/STORE.md](docs/STORE.md).
 - After 60 seconds without a link, for example after the laptop slept, the phone
   releases the microphone. Press Start again. This is intended.
 - Windows Firewall blocks the phone on networks marked *Public* until you allow it.

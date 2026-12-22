@@ -23,6 +23,9 @@ Bluetooth, VB-CABLE or phone behaviour.
 
 ## Physical checklist
 
+New to this? Follow [docs/PHYSICAL_TESTING.md](docs/PHYSICAL_TESTING.md), which
+explains every step. The list below is the complete short version.
+
 Write down date, versions, phone, PC and result. Use headphones on the PC.
 
 ### First working microphone

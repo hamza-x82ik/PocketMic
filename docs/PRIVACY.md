@@ -1,0 +1,28 @@
+# Privacy policy
+
+Valid from 22 December 2026 for the PocketMic apps for Android and Windows.
+
+**PocketMic collects no data. The developer receives nothing.** There is no
+account, no advertising, no analytics and no server.
+
+| Data | What happens to it |
+|---|---|
+| Sound from the phone's microphone | Sent encrypted from your phone to your paired PC while the microphone is on. Never saved. On the PC it goes to the output device you chose, where other programs can use it. |
+| Phone name and a random phone number for this app ("device ID") | Stored on your PC so that it recognises your phone. |
+| Pairing keys | Stored encrypted on the phone. The PC stores only a hash of the phone's key. |
+| PC name and network address | Stored on the phone so that it finds your PC again. |
+| Camera | Used only while you scan the QR code. No picture is saved. |
+| Diagnostics | Shown on your PC. They leave it only if you copy them somewhere. |
+
+The Windows button **Test microphone path** plays a tone into the chosen device,
+records that device for about three seconds in memory, and then forgets it.
+
+**Your control.** Stop ends the microphone at once. *Forget phone* on the PC and
+*Forget this laptop* on the phone delete the pairing. Uninstalling the phone app
+deletes its data. On the PC, also delete `%LOCALAPPDATA%\PocketMic` (see
+[INSTALL.md](INSTALL.md)).
+
+VB-CABLE and your voice apps are other companies' products with their own policies.
+
+Questions: open an issue at <https://github.com/hamza-x82ik/PocketMic/issues>.
+Do not put private information in an issue, because everyone can read it.

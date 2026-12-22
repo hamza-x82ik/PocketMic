@@ -27,7 +27,7 @@ around one goal: it should still connect tomorrow.
 | Bluetooth Classic mode without any network | Implemented, physical test pending |
 | Windows tray app with self-test and diagnostics | Implemented, physical test pending |
 | Noise and echo reduction using the phone's own filters | Implemented, physical test pending |
-| Signed Windows download | Planned |
+| Signed Windows download | Planned. A Microsoft Store package is prepared, nothing is submitted |
 | iOS, macOS, Linux, internet streaming | Not planned |
 
 ## How it works
@@ -49,6 +49,9 @@ Windows apps cannot see a phone directly. PocketMic plays the phone's sound into
 [VB-CABLE](https://vb-audio.com/Cable/), a separate virtual sound cable. Voice
 apps then use **CABLE Output** as their microphone. VB-CABLE is not part of this
 project and is not included.
+
+An app with the same name by another publisher exists in the Microsoft Store. It
+is not related to this project.
 
 More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [protocol/v1.md](protocol/v1.md).
 
@@ -88,14 +91,14 @@ you accept Google's terms. Tests are described in [TESTING.md](TESTING.md).
 
 1. Verify Wi-Fi mode on real hardware, including the next-day test.
 2. Verify Bluetooth mode without any network.
-3. Signed builds and a first release.
+3. Signed builds and a first release. See [docs/SIGNING.md](docs/SIGNING.md) and [docs/STORE.md](docs/STORE.md).
 
 ## Privacy
 
 This program will not transfer any information to other networked systems unless
 specifically requested by the user or the person installing or operating it.
 Sound goes only from your phone to your paired PC. It is never recorded.
-See [SECURITY.md](SECURITY.md).
+See the [privacy policy](docs/PRIVACY.md), [SECURITY.md](SECURITY.md) and the [risk review](docs/RISKS.md).
 
 ## Problems?
 

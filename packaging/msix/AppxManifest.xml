@@ -37,7 +37,7 @@
   <Capabilities>
     <!-- An ordinary Windows desktop program. It does not ask for administrator rights. -->
     <rescap:Capability Name="runFullTrust" />
-    <!-- Only "Test microphone path" records: two seconds of its own tone, never saved. -->
+    <!-- Only "Test microphone path" records: about three seconds in memory, never saved. -->
     <DeviceCapability Name="microphone" />
   </Capabilities>
 
