@@ -22,6 +22,8 @@ TestResults/
 *.aab
 *.exe
 *.msi
+*.msix
+*.cer
 
 # Secrets and signing material - never commit
 *.jks

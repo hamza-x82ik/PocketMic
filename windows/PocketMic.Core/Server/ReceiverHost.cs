@@ -22,6 +22,7 @@ public sealed class ReceiverHost : IDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly string _settingsPath;
     private readonly Queue<string> _log = new();
+    private readonly Lock _outputLock = new();
     private Task _transports = Task.CompletedTask;
 
     public ReceiverHost(string? dataFolder = null, int? port = null)
@@ -37,7 +38,12 @@ public sealed class ReceiverHost : IDisposable
         Server = new ReceiverServer(Identity, Devices, Pairing, Pipeline, Log) { OutputProblem = () => Output.Problem };
         WiFi = new TcpTransport(Server, Identity.Fingerprint, port ?? Settings.Port, Log);
         Bluetooth = new BluetoothTransport(Server, Log);
-        Server.StateChanged += () => Output.Active = Server.State != ReceiverState.Waiting;
+        Server.StateChanged += () =>
+        {
+            // Two connections can report at the same moment. Without the lock an outdated
+            // "waiting" could overwrite a newer "live", and the sound would stay off.
+            lock (_outputLock) Output.Active = Server.State != ReceiverState.Waiting;
+        };
     }
 
     public ReceiverSettings Settings { get; private set; }

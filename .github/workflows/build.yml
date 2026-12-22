@@ -43,6 +43,33 @@ jobs:
           name: windows-screenshot
           path: dist/screenshot.png
 
+  # Only checks that the package is correct. Nothing is sent to Microsoft.
+  store-package:
+    name: Microsoft Store package (test only)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows/global.json
+      - name: Build the unsigned package
+        shell: powershell
+        run: ./scripts/build-msix.ps1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: PocketMic-store-package-test-identity
+          path: dist/store/PocketMic-store-unsigned.msix
+      - name: Install, start, check and remove it
+        shell: powershell
+        run: ./scripts/test-msix.ps1
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: certification-kit-report
+          path: dist/store/certification-kit.xml
+          if-no-files-found: ignore
+
   android:
     name: Android tests and APK
     runs-on: ubuntu-latest

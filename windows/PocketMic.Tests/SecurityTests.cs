@@ -22,6 +22,22 @@ public sealed class ManualTime : TimeProvider
 public class SecurityTests
 {
     [Fact]
+    public async Task Saved_files_are_replaced_completely_even_if_briefly_in_use()
+    {
+        using var folder = new TempFolder();
+        string path = Path.Combine(folder.Path, "file.json");
+        AppPaths.WriteAtomically(path, [1, 2, 3]);
+        var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var write = Task.Run(() => AppPaths.WriteAtomically(path, [4]));
+        await Task.Delay(120);
+        Assert.False(write.IsCompleted);                   // it waits instead of giving up
+        await reader.DisposeAsync();
+        await write.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal([4], File.ReadAllBytes(path));
+        Assert.Single(Directory.GetFiles(folder.Path));    // no temporary file left behind
+    }
+
+    [Fact]
     public void Token_works_once()
     {
         var pairing = new PairingManager(new ManualTime());
