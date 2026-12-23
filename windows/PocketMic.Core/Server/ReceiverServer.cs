@@ -53,6 +53,9 @@ public sealed class ReceiverServer(
         }
     }
 
+    /// <summary>Lets a test hold a connection at a named place. Does nothing in the real programs.</summary>
+    internal Action<string> TestPoint { get; set; } = _ => { };
+
     public string? LastDisconnectReason { get; private set; }
 
     public SessionInfo? CurrentSession { get { lock (_lock) return _active?.Snapshot(); } }
@@ -178,6 +181,8 @@ public sealed class ReceiverServer(
                 return await Reject("auth_failed", "The laptop does not know this phone. Pair it again.").ConfigureAwait(false);
         }
 
+        TestPoint("validated");
+
         // Checked before a pairing code is used up.
         lock (_lock)
         {
@@ -207,6 +212,7 @@ public sealed class ReceiverServer(
             replaced = _active;
             _active = session;
         }
+        TestPoint("admitted");
         replaced?.Abort("replaced by a newer connection from the same phone");
         pipeline.Attach(session.Buffer);
 
