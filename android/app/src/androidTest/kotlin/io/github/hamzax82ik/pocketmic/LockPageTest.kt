@@ -24,7 +24,7 @@ class LockPageTest : LockedPhone() {
     private fun buttons() = visible().filter { it.packageName == context.packageName && it.isClickable }.map(::wordsInside).toSet()
 
     private fun wordsInside(node: AccessibilityNodeInfo): String =
-        node.words() + (0 until node.childCount).mapNotNull(node::getChild).joinToString("") { wordsInside(it) }
+        node.words() + node.children().joinToString("") { wordsInside(it) }
 
     private fun assertLockedWithoutThePage() {
         until("the page to go") { !appIsOpen() }

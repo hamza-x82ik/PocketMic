@@ -140,15 +140,17 @@ abstract class LockedPhone {
     /** Everything that is visible now, in all windows. */
     protected fun visible(): List<AccessibilityNodeInfo> {
         val found = mutableListOf<AccessibilityNodeInfo>()
-        val waiting = ArrayDeque(automation.windows.mapNotNull { it.root })
+        val waiting = ArrayDeque(automation.windows.mapNotNull { it.root }.filter { it.refresh() })
         while (waiting.isNotEmpty()) {
             val node = waiting.removeFirst()
-            if (!node.refresh()) continue                  // Android may hand out an old copy
             if (node.isVisibleToUser) found += node
-            for (i in 0 until node.childCount) node.getChild(i)?.let { waiting += it }
+            waiting += node.children()
         }
         return found
     }
+
+    /** As they are now. Without refresh(), Android may hand out an old copy. */
+    protected fun AccessibilityNodeInfo.children() = (0 until childCount).mapNotNull(::getChild).filter { it.refresh() }
 
     protected fun AccessibilityNodeInfo.words() = (text ?: contentDescription)?.toString().orEmpty().trim()
 
