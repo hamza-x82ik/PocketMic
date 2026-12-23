@@ -16,6 +16,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+\.0$') { throw 'The version must look like 1.2.3.0.' }
+# Another company's Store app is already called PocketMic, and Store names must be unique.
+if ($IdentityName -ne 'PocketMic.TestOnly' -and $DisplayName -match 'pocket\s*mic') {
+    throw 'The name PocketMic is taken in the Store. Pass the name you reserved with -DisplayName.'
+}
 
 $root = Split-Path $PSScriptRoot -Parent
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" -ErrorAction SilentlyContinue |

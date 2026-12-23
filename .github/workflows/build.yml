@@ -76,7 +76,9 @@ jobs:
         if: always()
         with:
           name: certification-kit-report
-          path: dist/store/certification-kit.xml
+          path: |
+            dist/store/certification-kit.xml
+            dist/store/listing-picture.png
           if-no-files-found: ignore
 
   android:

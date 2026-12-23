@@ -54,11 +54,22 @@ try {
     if (-not $answered) { throw 'The installed app did not open its window and port within 30 seconds.' }
     if ($app.Path -notlike '*\WindowsApps\*') { throw "The app runs from the wrong place: $($app.Path)" }
     Write-Host "Started from the package: window '$($app.MainWindowTitle)', port 8765 open."
+
+    Start-Sleep -Seconds 2                                   # let the window finish drawing
+    & (Join-Path $PSScriptRoot 'store-picture.ps1') -ProcessId $app.Id -Output (Join-Path $folder 'listing-picture.png')
+
+    # Windows gives a packaged app a private data folder and removes it with the app.
+    $data = Join-Path $env:LOCALAPPDATA "Packages\$($installed.PackageFamilyName)"
+    if (-not (Get-ChildItem $data -Recurse -File -Filter identity.bin -ErrorAction SilentlyContinue)) { throw "The app did not save its identity in $data." }
     $app.Kill()
     $app.WaitForExit(5000) | Out-Null
     Remove-AppxPackage $installed.PackageFullName
     if (Get-AppxPackage $Name) { throw 'Uninstalling failed.' }
-    Write-Host 'Uninstalled cleanly.'
+    foreach ($i in 1..40) { if (Test-Path $data) { Start-Sleep -Milliseconds 500 } }
+    foreach ($left in $data, (Join-Path $env:LOCALAPPDATA 'PocketMic')) {
+        if (Test-Path $left) { throw "Uninstalling left data behind: $left" }
+    }
+    Write-Host 'Uninstalled cleanly, including settings and identity.'
 
     $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
     $report = Join-Path $folder 'certification-kit.xml'
