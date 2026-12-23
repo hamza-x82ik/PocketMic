@@ -9,6 +9,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DiscoveryTest {
@@ -55,10 +56,13 @@ class DiscoveryTest {
     }
 
     @Test
-    fun `connector remembers the address that worked`() {
+    fun `connector remembers an address only after the laptop has proved who it is`() {
         val seen = CopyOnWriteArrayList<Pair<String, Int>>()
         ServerSocket(0, 8, loopback).use { server ->
-            WifiConnector(listOf("127.0.0.1"), server.localPort, fingerprint) { host, port -> seen += host to port }.connect().close()
+            val connector = WifiConnector(listOf("127.0.0.1"), server.localPort, fingerprint) { host, port -> seen += host to port }
+            connector.connect(Dial()).close()
+            assertTrue("an open port alone proves nothing", seen.isEmpty())
+            connector.confirmed()
             assertEquals(listOf("127.0.0.1" to server.localPort), seen)
         }
     }

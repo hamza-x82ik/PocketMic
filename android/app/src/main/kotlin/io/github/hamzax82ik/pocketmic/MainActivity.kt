@@ -12,6 +12,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -53,9 +54,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,22 +74,24 @@ import androidx.compose.ui.unit.dp
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.hamzax82ik.pocketmic.core.AuthInfo
-import io.github.hamzax82ik.pocketmic.core.DEFAULT_PORT
 import io.github.hamzax82ik.pocketmic.core.Fingerprint
-import io.github.hamzax82ik.pocketmic.core.PairResult
 import io.github.hamzax82ik.pocketmic.core.PairingOffer
-import io.github.hamzax82ik.pocketmic.core.PinnedTls
 import io.github.hamzax82ik.pocketmic.core.SessionState
 import io.github.hamzax82ik.pocketmic.core.TcpConnector
-import io.github.hamzax82ik.pocketmic.core.pairOnce
-import java.io.IOException
 import kotlin.math.roundToInt
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    internal val pairing: PairingModel by viewModels()
+
+    /** Changes whenever the user comes back, for example from the notification settings. */
+    private var returns by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        returns++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -99,15 +102,15 @@ class MainActivity : ComponentActivity() {
                 lightColorScheme(primary = Color(0xFF0F5C5C), onPrimary = Color.White, error = Color(0xFFB3261E))
             }
             MaterialTheme(colorScheme = colors) {
-                Surface(Modifier.fillMaxSize()) { App(remember { PairingStore(this) }) }
+                Surface(Modifier.fillMaxSize()) { App(remember { PairingStore(this) }, pairing, returns) }
             }
         }
     }
 }
 
 @Composable
-private fun App(store: PairingStore) {
-    var laptop by remember { mutableStateOf(store.load()) }
+private fun App(store: PairingStore, pairing: PairingModel, returns: Int) {
+    var laptop by remember(pairing.paired) { mutableStateOf(store.load()) }
     Column(
         Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -115,8 +118,8 @@ private fun App(store: PairingStore) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text("PocketMic", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
             when (val current = laptop) {
-                null -> PairingScreen(store) { laptop = store.load() }
-                else -> MicScreen(store, current, onChanged = { laptop = store.load() })
+                null -> PairingScreen(store, pairing)
+                else -> MicScreen(store, current, returns, onChanged = { laptop = store.load() })
             }
         }
     }
@@ -125,7 +128,7 @@ private fun App(store: PairingStore) {
 // ---------- Main screen ----------
 
 @Composable
-private fun MicScreen(store: PairingStore, laptop: PairedLaptop, onChanged: () -> Unit) {
+private fun MicScreen(store: PairingStore, laptop: PairedLaptop, returns: Int, onChanged: () -> Unit) {
     val context = LocalContext.current
     val state by MicService.state.collectAsState()
     val muted by MicService.muted.collectAsState()
@@ -133,6 +136,7 @@ private fun MicScreen(store: PairingStore, laptop: PairedLaptop, onChanged: () -
     var transport by remember { mutableStateOf(store.transport) }
     var permissionProblem by remember { mutableStateOf<String?>(null) }
     val running = state !is SessionState.Stopped
+    val controlsOnLockScreen = remember(returns, state) { MicService.canShowControls(context) }
 
     fun neededPermissions() = buildList {
         add(Manifest.permission.RECORD_AUDIO)
@@ -183,6 +187,19 @@ private fun MicScreen(store: PairingStore, laptop: PairedLaptop, onChanged: () -
                         Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                     )
                 }) { Text("Open app settings") }
+            }
+        }
+    }
+
+    if (!controlsOnLockScreen) {
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp)) {
+                Text("Notifications are off, so there are no Mute and Stop buttons on the lock screen. The microphone works, but you can only stop it here in the app.")
+                TextButton(onClick = {
+                    context.startActivity(
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                    )
+                }) { Text("Allow notifications") }
             }
         }
     }
@@ -365,43 +382,22 @@ private fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChang
 // ---------- Pairing ----------
 
 @Composable
-private fun PairingScreen(store: PairingStore, onPaired: () -> Unit) {
+private fun PairingScreen(store: PairingStore, model: PairingModel) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var manual by remember { mutableStateOf(false) }
-    var overBluetooth by remember { mutableStateOf(false) }
-    var host by remember { mutableStateOf("") }
-    var port by remember { mutableStateOf(DEFAULT_PORT.toString()) }
-    var code by remember { mutableStateOf("") }
-    var fingerprint by remember { mutableStateOf<ByteArray?>(null) }
 
-    /** Runs the network part in the background and saves the laptop on success. */
-    fun pair(hosts: List<String>, portNumber: Int, print: ByteArray, auth: AuthInfo, bluetooth: String?) {
-        busy = true
-        error = null
-        scope.launch {
-            val connector = if (overBluetooth && bluetooth != null) BluetoothConnector(context, bluetooth) else TcpConnector(hosts, portNumber)
-            val result = withContext(Dispatchers.IO) { pairOnce(connector, print, store.deviceId, store.deviceName, auth) }
-            busy = false
-            when (result) {
-                is PairResult.Failed -> error = result.message
-                is PairResult.Paired -> {
-                    store.save(PairedLaptop(result.receiverName, hosts, portNumber, print, result.credential, bluetooth))
-                    store.transport = if (overBluetooth) Transport.BLUETOOTH else Transport.WIFI
-                    onPaired()
-                }
-            }
-        }
+    fun pair(hosts: List<String>, port: Int, print: ByteArray, auth: AuthInfo, bluetooth: String?) {
+        val transport = if (model.overBluetooth && bluetooth != null) Transport.BLUETOOTH else Transport.WIFI
+        // The application context, because the screen may be gone before the connection is.
+        val connector = if (transport == Transport.BLUETOOTH) BluetoothConnector(context.applicationContext, bluetooth!!) else TcpConnector(hosts, port)
+        model.pair(store, connector, print, auth, transport, hosts, port, bluetooth)
     }
 
     val scan = rememberLauncherForActivityResult(ScanContract()) { result ->
         val text = result.contents ?: return@rememberLauncherForActivityResult
         val offer = PairingOffer.parse(text)
         when {
-            offer == null -> error = "This is not a PocketMic pairing code."
-            overBluetooth && offer.bluetoothAddress == null -> error = "The laptop has no Bluetooth address to offer. Is Bluetooth on?"
+            offer == null -> model.error = "This is not a PocketMic pairing code."
+            model.overBluetooth && offer.bluetoothAddress == null -> model.error = "The laptop has no Bluetooth address to offer. Is Bluetooth on?"
             else -> pair(offer.hosts, offer.port, offer.fingerprint, AuthInfo("token", offer.token), offer.bluetoothAddress)
         }
     }
@@ -410,7 +406,7 @@ private fun PairingScreen(store: PairingStore, onPaired: () -> Unit) {
             .setOrientationLocked(false).setPrompt("Point at the code on your laptop"),
     )
     val askBluetooth = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (it) startScan() else error = "Bluetooth pairing needs the Nearby devices permission."
+        if (it) startScan() else model.error = "Bluetooth pairing needs the Nearby devices permission."
     }
 
     Text("Use this phone as the microphone for your laptop.", style = MaterialTheme.typography.bodyLarge)
@@ -419,66 +415,58 @@ private fun PairingScreen(store: PairingStore, onPaired: () -> Unit) {
             Text("Pair with your laptop", style = MaterialTheme.typography.titleLarge)
             Text("Open PocketMic on the laptop and choose Pair phone.")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(!overBluetooth, { overBluetooth = false }, { Text("Wi-Fi or hotspot") }, enabled = !busy)
-                FilterChip(overBluetooth, { overBluetooth = true; manual = false }, { Text("Bluetooth") }, enabled = !busy)
+                FilterChip(!model.overBluetooth, { model.overBluetooth = false }, { Text("Wi-Fi or hotspot") }, enabled = !model.busy)
+                FilterChip(model.overBluetooth, { model.overBluetooth = true; model.manual = false }, { Text("Bluetooth") }, enabled = !model.busy)
             }
-            if (overBluetooth) Text("First pair the two devices in Android's Bluetooth settings.", style = MaterialTheme.typography.bodySmall)
+            if (model.overBluetooth) Text("First pair the two devices in Android's Bluetooth settings.", style = MaterialTheme.typography.bodySmall)
             Button(
                 onClick = {
-                    if (overBluetooth && Build.VERSION.SDK_INT >= 31) askBluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT) else startScan()
+                    if (model.overBluetooth && Build.VERSION.SDK_INT >= 31) askBluetooth.launch(Manifest.permission.BLUETOOTH_CONNECT) else startScan()
                 },
-                enabled = !busy, modifier = Modifier.fillMaxWidth().height(56.dp),
+                enabled = !model.busy, modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text("Scan the QR code") }
-            if (!overBluetooth && !manual) {
-                TextButton(onClick = { manual = true }, enabled = !busy) { Text("Type the address instead") }
+            if (!model.overBluetooth && !model.manual) {
+                TextButton(onClick = { model.manual = true }, enabled = !model.busy) { Text("Type the address instead") }
             }
         }
     }
 
-    if (manual) Card(Modifier.fillMaxWidth()) {
+    if (model.manual) Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            val print = fingerprint
-            if (print == null) {
-                OutlinedTextField(host, { host = it.trim() }, label = { Text("Laptop address") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            val print = model.fingerprint
+            val port = model.port.toIntOrNull()?.takeIf { it in 1..65535 }
+            if (print == null || port == null) {
+                // Not editable during the lookup: the fingerprint must belong to the address on the screen.
                 OutlinedTextField(
-                    port, { port = it.filter(Char::isDigit).take(5) }, label = { Text("Port") }, singleLine = true,
+                    model.host, { model.host = it.trim() }, enabled = !model.busy, label = { Text("Laptop address") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    model.port, { model.port = it.filter(Char::isDigit).take(5) }, enabled = !model.busy, label = { Text("Port") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
                 Button(
-                    enabled = !busy && host.isNotEmpty() && port.toIntOrNull() in 1..65535,
-                    onClick = {
-                        busy = true
-                        error = null
-                        scope.launch {
-                            try {
-                                fingerprint = withContext(Dispatchers.IO) {
-                                    PinnedTls.readFingerprint(TcpConnector(listOf(host), port.toInt()).connect())
-                                }
-                            } catch (_: IOException) {
-                                error = "The laptop did not answer. Check the address, and that both are on the same network."
-                            }
-                            busy = false
-                        }
-                    },
+                    enabled = !model.busy && model.host.isNotEmpty() && port != null,
+                    onClick = { model.lookUp(TcpConnector(listOf(model.host), port!!)) },
                 ) { Text("Continue") }
             } else {
                 Text("Is this exactly the fingerprint on the laptop?", fontWeight = FontWeight.SemiBold)
                 Text(Fingerprint.format(print), fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center)
                 Text("If any character differs, stop. Someone may be pretending to be your laptop.", style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(
-                    code, { code = it.filter(Char::isDigit).take(6) }, label = { Text("6-digit code from the laptop") }, singleLine = true,
+                    model.code, { model.code = it.filter(Char::isDigit).take(6) }, label = { Text("6-digit code from the laptop") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(enabled = !busy && code.length == 6, onClick = {
-                        pair(listOf(host), port.toInt(), print, AuthInfo("code", code), null)
-                        code = ""
+                    Button(enabled = !model.busy && model.code.length == 6, onClick = {
+                        pair(listOf(model.host), port, print, AuthInfo("code", model.code), null)
+                        model.code = ""
                     }) { Text("It matches. Pair") }
-                    OutlinedButton(enabled = !busy, onClick = { fingerprint = null; code = "" }) { Text("Cancel") }
+                    OutlinedButton(enabled = !model.busy, onClick = { model.fingerprint = null; model.code = "" }) { Text("Cancel") }
                 }
             }
         }
     }
-    if (busy) CircularProgressIndicator()
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    if (model.busy) CircularProgressIndicator()
+    model.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }

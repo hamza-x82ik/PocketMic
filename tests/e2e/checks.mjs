@@ -4,7 +4,7 @@
 // Input
 //   The receiver's test sink cuts the sound into blocks of 50 ms and prints one row
 //   for every 20 blocks (one second). A row has a number, the counters of the session
-//   and its blocks. A block has: at (when it was played), toneDb (level of the 1 kHz
+//   and its blocks. A block has: at (when it was played), toneDb (level of the test
 //   tone), peakDb (loudest sample) and purity (how much of the sound is the tone).
 //
 // Time
@@ -23,7 +23,10 @@ export const LIMITS = {
   startMs: 2000,            // time to settle after the first Live, when five Java programs start together
   recoverMs: 1000,          // time to settle after a reconnect
   muteMs: 300,              // time for a mute or unmute to travel through network and buffer
-  maxPpm: 3000,             // 0.3 % pitch change. Nobody hears it. Normal runs stay below 2000
+  // The receiver plays up to 0.5 % faster to shorten a full buffer. That is the most it may do, and
+  // it must fade: the excess shrinks to a third every 10 s, so 20 s later little is left.
+  maxPpm: 5000,
+  settledPpm: 1500,
   maxDepthMs: 100,
   maxBadRunMs: 250,         // the longest single disturbance
   maxBadTotalMs: 500,       // all disturbances together
@@ -91,7 +94,9 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   check(!deep, `${what}: the buffer held ${deep?.depthMs} ms`);
   const shifted = inside.find((r) => Math.abs(r.ppm) > LIMITS.maxPpm);
   check(!shifted, `${what}: the pitch was changed by ${shifted?.ppm} ppm`);
-  return { seconds: Math.round((to - from) / 1000), badMs: bad.length * BLOCK_MS, longestMs: longest * BLOCK_MS, underflows, drops, missingAtStart, last: inside.at(-1) };
+  const last = inside.at(-1);
+  check(to - from < 20000 || Math.abs(last.ppm) <= LIMITS.settledPpm, `${what}: the pitch correction did not settle: ${inside.map((r) => r.ppm).join(" ")}`);
+  return { seconds: Math.round((to - from) / 1000), badMs: bad.length * BLOCK_MS, longestMs: longest * BLOCK_MS, underflows, drops, missingAtStart, maxPpm: Math.max(...inside.map((r) => Math.abs(r.ppm))), last };
 }
 
 /** Every single block of this time must be silent. There is no allowance. */

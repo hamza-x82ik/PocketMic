@@ -1,5 +1,6 @@
 package io.github.hamzax82ik.pocketmic
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
@@ -54,28 +55,35 @@ class PairingStore(context: Context) {
         set(value) = prefs.edit { putBoolean("highQualityBluetooth", value) }
 
     fun load(): PairedLaptop? {
-        val fingerprint = prefs.getString("fingerprint", null) ?: return null
+        val fingerprint = try {
+            Base64.decode(prefs.getString("fingerprint", null) ?: return null, Base64.NO_WRAP)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        if (fingerprint.size != 32) return null            // damaged: the phone has to pair again
         val credential = prefs.getString("credential", null)?.let { decrypt(it) } ?: return null
         return PairedLaptop(
             prefs.getString("name", null) ?: "Laptop",
             prefs.getString("hosts", "").orEmpty().split(' ').filter { it.isNotEmpty() },
             prefs.getInt("port", 8765),
-            Base64.decode(fingerprint, Base64.NO_WRAP),
+            fingerprint,
             credential,
             prefs.getString("bluetooth", null),
         )
     }
 
-    fun save(laptop: PairedLaptop) = prefs.edit(commit = true) {
-        putString("name", laptop.name)
-        putString("hosts", laptop.hosts.joinToString(" "))
-        putInt("port", laptop.port)
-        putString("fingerprint", Base64.encodeToString(laptop.fingerprint, Base64.NO_WRAP))
-        putString("credential", encrypt(laptop.credential))
-        putString("bluetooth", laptop.bluetoothAddress)
-    }
+    /** Returns false if the phone could not store it. Writes to the disk, so not for the main thread. */
+    @SuppressLint("UseKtx") // The short form does not tell whether it worked.
+    fun save(laptop: PairedLaptop): Boolean = prefs.edit()
+        .putString("name", laptop.name)
+        .putString("hosts", laptop.hosts.joinToString(" "))
+        .putInt("port", laptop.port)
+        .putString("fingerprint", Base64.encodeToString(laptop.fingerprint, Base64.NO_WRAP))
+        .putString("credential", encrypt(laptop.credential))
+        .putString("bluetooth", laptop.bluetoothAddress)
+        .commit()
 
-    /** Remembers where the laptop was found, so the next start is faster. */
+    /** Remembers where the paired laptop was found, so the next start is faster. */
     fun rememberAddress(host: String, port: Int) {
         val hosts = prefs.getString("hosts", "").orEmpty().split(' ').filter { it.isNotEmpty() && it != host }
         prefs.edit {

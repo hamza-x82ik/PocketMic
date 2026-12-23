@@ -8,12 +8,13 @@ namespace PocketMic.Cli;
 
 /// <summary>
 /// Stands in for a sound card in automated tests. It pulls audio at the normal
-/// speed and measures every 50 ms how much of it is the 1 kHz test tone. It
+/// speed and measures every 50 ms how much of it is the test tone. It
 /// only measures. tests/e2e/checks.mjs decides whether the result is good.
 /// </summary>
 internal sealed class TestSink : IDisposable
 {
     private const int Rate = 48000, Callback = 480, Block = 2400, BlocksPerRow = 20;
+    private const double Tone = 1020;                     // Hz, sent by sender-cli
 
     private sealed record Measured(float[] Samples, long At, double Ppm, double LateMs, ReceiverState State, SessionInfo? Session);
 
@@ -83,7 +84,7 @@ internal sealed class TestSink : IDisposable
     private static object Describe(Measured m)
     {
         // The clock correction changes the pitch slightly. The tone must be exactly there.
-        double tone = 1000 * (1 + m.Ppm / 1e6);
+        double tone = Tone * (1 + m.Ppm / 1e6);
         float peak = 0;
         foreach (float v in m.Samples) peak = Math.Max(peak, Math.Abs(v));
         return new

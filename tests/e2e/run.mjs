@@ -104,7 +104,7 @@ function timing(rows, sender) {
 }
 
 const describe = (m) => `${m.seconds} s judged, ${m.badMs} ms disturbed, ${m.underflows} underflows, ${m.missingAtStart} frames lost at the start, `
-  + `buffer ${m.last.depthMs} ms, round trip ${m.last.rttMs} ms`;
+  + `buffer ${m.last.depthMs} ms, correction at most ${m.maxPpm} ppm, round trip ${m.last.rttMs} ms`;
 
 const results = await Promise.all([
   scenario("48 kHz stream", 18765, { verify: ({ rows, events }) => describe(checkStream(rows, events)) }),

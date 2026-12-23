@@ -17,21 +17,68 @@ import javax.net.ssl.X509TrustManager
 
 /** Opens the raw connection. There is one implementation for Wi-Fi and one for Bluetooth. */
 fun interface Connector {
+    /** May block. Everything that blocks must first be given to [Dial.own], so that it can be cancelled. */
     @Throws(IOException::class)
-    fun connect(): Socket
+    fun connect(dial: Dial): Socket
+
+    /** Called when the last connection has proved to be the paired laptop. Before that it is only a guess. */
+    fun confirmed() = Unit
+}
+
+/**
+ * One attempt to connect. The session keeps it while [Connector.connect] is still
+ * blocking, so Stop and the 60 second limit can close whatever it is waiting for.
+ */
+class Dial(private val remaining: () -> Long = { Long.MAX_VALUE }) {
+    private val owned = mutableListOf<Closeable>()
+    private var cancelled = false
+
+    /** Time until the session gives up. An attempt must not take longer. */
+    val remainingMs: Long get() = remaining()
+
+    /** Registers something to close on [cancel]. After a cancel it is closed at once. */
+    @Throws(IOException::class)
+    fun <T : Closeable> own(resource: T): T {
+        val tooLate = synchronized(this) {
+            if (!cancelled) owned += resource
+            cancelled
+        }
+        if (tooLate) {
+            closeQuietly(resource)
+            throw IOException("The attempt was cancelled")
+        }
+        return resource
+    }
+
+    fun cancel() {
+        val resources = synchronized(this) {
+            cancelled = true
+            owned.toList().also { owned.clear() }
+        }
+        resources.forEach(::closeQuietly)
+    }
+
+    private fun closeQuietly(resource: Closeable) {
+        try {
+            resource.close()
+        } catch (_: IOException) {
+        }
+    }
 }
 
 /** Tries the known laptop addresses one after the other. */
 class TcpConnector(private val hosts: List<String>, private val port: Int) : Connector {
-    override fun connect(): Socket {
+    override fun connect(dial: Dial): Socket {
         var failure: IOException? = null
         for (host in hosts) {
-            val socket = Socket()
+            val timeout = minOf(CONNECT_TIMEOUT_MS, dial.remainingMs)
+            if (timeout <= 0) break
+            val socket = dial.own(Socket())
             try {
                 socket.tcpNoDelay = true
                 // A small send buffer keeps old speech from piling up inside the phone.
                 socket.sendBufferSize = 16 * 1024
-                socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+                socket.connect(InetSocketAddress(host, port), timeout.toInt())
                 return socket
             } catch (e: IOException) {
                 socket.close()
@@ -42,7 +89,7 @@ class TcpConnector(private val hosts: List<String>, private val port: Int) : Con
     }
 
     private companion object {
-        const val CONNECT_TIMEOUT_MS = 3000
+        const val CONNECT_TIMEOUT_MS = 3000L
     }
 }
 

@@ -23,6 +23,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Needs a denied permission, which a running test cannot arrange. The build job runs it separately.
+        testInstrumentationRunnerArguments["notClass"] = "io.github.hamzax82ik.pocketmic.NotificationsOffTest"
     }
 
     signingConfigs {

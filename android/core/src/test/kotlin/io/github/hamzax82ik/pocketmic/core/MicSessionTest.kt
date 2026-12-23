@@ -26,12 +26,13 @@ class MicSessionTest {
         muted: Boolean = false,
         giveUpAfterMs: Long = 60_000,
         linkTimeoutMs: Long = 6000,
+        retryDelaysMs: List<Long> = listOf(100, 200, 400),
         connector: Connector = TcpConnector(listOf("127.0.0.1"), receiver.port),
         onPaired: (String) -> Unit = {},
     ) = MicSession(
         SessionConfig(
             fingerprint, "device", "Phone", auth, 48000, muted,
-            retryDelaysMs = listOf(100, 200, 400), giveUpAfterMs = giveUpAfterMs, linkTimeoutMs = linkTimeoutMs,
+            retryDelaysMs = retryDelaysMs, giveUpAfterMs = giveUpAfterMs, linkTimeoutMs = linkTimeoutMs,
         ),
         connector, { states += it }, onPaired,
     ).also { sessions += it; it.start() }
@@ -219,7 +220,7 @@ class MicSessionTest {
         val laptop = receiver()
         assertArrayEquals(identity.fingerprint, PinnedTls.readFingerprint(Socket("127.0.0.1", laptop.port)))
         assertTrue(laptop.hellos.isEmpty())
-        assertThrows(Exception::class.java) { TcpConnector(emptyList(), 1).connect() }
+        assertThrows(Exception::class.java) { TcpConnector(emptyList(), 1).connect(Dial()) }
     }
 
     @Test
@@ -249,6 +250,50 @@ class MicSessionTest {
         }
         until(3000, "threads to end") { Thread.getAllStackTraces().keys.none { it.name.startsWith("pocketmic-") } }
         assertFalse(laptop.hellos.size != 20)
+    }
+
+    @Test
+    fun `thirty seconds of sound arrive complete and in order`() {
+        val laptop = receiver()
+        val s = session(laptop)
+        untilLive()
+        // Every frame carries its own number, so a lost, repeated or swapped frame is noticed.
+        for (i in 1..3000) {
+            s.offer(ShortArray(480) { i.toShort() })
+            until { s.stats.framesSent >= i - 5 }              // as fast as possible, but the queue never overflows
+        }
+        until { laptop.frames.count { it.type == MessageType.AUDIO } == 3000 }
+        laptop.frames.filter { it.type == MessageType.AUDIO }.forEachIndexed { i, frame ->
+            assertArrayEquals(encodeAudioFrame(i, i * 480L, ShortArray(480) { (i + 1).toShort() }), encodeFrame(frame.type, frame.payload))
+        }
+        assertEquals(0, s.stats.framesDropped)
+        assertEquals(1, s.stats.connections)
+    }
+
+    @Test
+    fun `thirty reconnects stay muted and leak neither sound nor threads`() {
+        val laptop = receiver()
+        val s = session(laptop, retryDelaysMs = listOf(40))
+        fun audio() = laptop.frames.filter { it.type == MessageType.AUDIO }
+        untilLive()
+        s.offer(ShortArray(480) { 1234 })
+        until { audio().size == 1 }
+        s.setMuted(true)
+        until { states.last() is SessionState.Muted }
+        repeat(30) { round ->
+            laptop.cutConnection()
+            repeat(20) { s.offer(ShortArray(480) { 28000 }) }
+            until { s.stats.connections >= round + 2 && states.last() is SessionState.Muted }
+            assertTrue(laptop.hellos.last().muted)
+            assertEquals(1, audio().size)
+        }
+        s.setMuted(false)
+        untilLive()
+        s.offer(ShortArray(480) { 5678 })
+        until { audio().size == 2 }
+        assertArrayEquals(ShortArray(480) { 5678 }.let { encodeAudioFrame(0, 0, it) }, encodeFrame(MessageType.AUDIO, audio().last().payload))
+        s.stop()
+        until(what = "threads to end") { Thread.getAllStackTraces().keys.none { it.name.startsWith("pocketmic-") } }
     }
 
     private companion object {

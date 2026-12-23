@@ -6,7 +6,8 @@ import kotlin.system.exitProcess
 
 /**
  * Development tool. It uses the same code as the phone app to connect to a real
- * receiver, but sends a synthetic 1 kHz tone at -20 dB instead of a microphone.
+ * receiver, but sends a synthetic 1020 Hz tone at -20 dB instead of a microphone.
+ * A frame of 10 ms holds 10.2 waves, so even one lost frame is audible as a jump.
  *
  * Usage: sender-cli PAIRING_URI SECONDS [RATE] [--mute-at S] [--unmute-at S] [--host H]
  */
@@ -47,7 +48,7 @@ fun main(args: Array<String>) {
         if (failed) break
         if (frame == muteAt?.times(100)) { session.setMuted(true); event("mute") }
         if (frame == unmuteAt?.times(100)) { event("unmute"); session.setMuted(false) }
-        session.offer(ShortArray(frameSize) { (3276.8 * sin(2 * PI * 1000 * (sample++) / rate)).toInt().toShort() })
+        session.offer(ShortArray(frameSize) { (3276.8 * sin(2 * PI * 1020 * (sample++) / rate)).toInt().toShort() })
     }
     event("end")
     val stats = session.stats

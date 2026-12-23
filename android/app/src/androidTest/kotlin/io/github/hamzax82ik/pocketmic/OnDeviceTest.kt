@@ -124,6 +124,7 @@ class OnDeviceTest {
             capture!!.start({ sizes += it.size }, {}, {})
             Thread.sleep(3000)
             capture.stop()
+            assertTrue("the microphone was not released", capture.awaitReleased(2000))
             assertTrue("$rate Hz delivered ${sizes.size} frames in 3 s", sizes.size in 200..330)
             assertTrue(sizes.all { it == rate / 100 })
             val count = sizes.size
@@ -194,6 +195,59 @@ class OnDeviceTest {
             val before = audioFrames()
             Thread.sleep(1000)
             assertTrue(audioFrames() > before + 50)
+        }
+    }
+
+    @Test
+    fun stopAtAnyMomentOfTheStartReleasesTheMicrophone() {
+        saveLaptop()
+        ActivityScenario.launch(MainActivity::class.java).use {
+            repeat(12) { round ->
+                MicService.start(context)
+                Thread.sleep(round * 25L)                  // from "still opening" to "already live"
+                MicService.stop(context)
+                until(5, "stop in round $round") { MicService.state.value is SessionState.Stopped }
+                assertNull("round $round", (MicService.state.value as SessionState.Stopped).error)
+            }
+            // The state alone proves nothing: the recording and network threads must be gone as well.
+            until(5, "all threads to end") {
+                Thread.getAllStackTraces().keys.none { t -> t.name.startsWith("pocketmic-") }
+            }
+            val frames = audioFrames()
+            Thread.sleep(500)
+            assertEquals("sound after Stop", frames, audioFrames())
+            assertTrue(MicService.state.value is SessionState.Stopped)
+        }
+    }
+
+    @Test
+    fun pairingContinuesWhenThePhoneIsTurned() {
+        store.forget()
+        FakeReceiver(tls) { Thread.sleep(3000); FakeReceiver.ready(it, "fresh") }.use { slow ->
+            val connector = TcpConnector(listOf("127.0.0.1"), slow.port)
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                fun <T> model(read: (PairingModel) -> T): T {
+                    var value: T? = null
+                    scenario.onActivity { value = read(it.pairing) }
+                    @Suppress("UNCHECKED_CAST")
+                    return value as T
+                }
+                model { it.host = "127.0.0.1"; it.manual = true; it.lookUp(connector) }
+                until(10, "fingerprint") { model { it.fingerprint } != null }
+                assertArrayEquals(fingerprint, model { it.fingerprint })
+                scenario.recreate()
+                assertArrayEquals("the fingerprint was forgotten", fingerprint, model { it.fingerprint })
+
+                model { it.pair(store, connector, fingerprint, AuthInfo("code", "123456"), Transport.WIFI, listOf("127.0.0.1"), slow.port, null) }
+                until(5, "HELLO") { slow.hellos.size == 1 }
+                scenario.recreate()
+                assertTrue("the pairing was cancelled", model { it.busy })
+                until(10, "the result") { model { it.paired } == 1 }
+                assertNull(model { it.error })
+                assertFalse(model { it.busy })
+                assertEquals("fresh", PairingStore(context).load()!!.credential)
+                assertEquals("must not pair twice", 1, slow.hellos.size)
+            }
         }
     }
 

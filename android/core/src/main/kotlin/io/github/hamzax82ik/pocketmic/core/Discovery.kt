@@ -23,13 +23,14 @@ object Discovery {
         port: Int,
         targets: List<InetAddress> = broadcastAddresses(),
         timeoutMs: Int = 1200,
+        dial: Dial = Dial(),
     ): Found? {
         val nonce = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val proof = MessageDigest.getInstance("SHA-256").digest(fingerprint + nonce)
         val packet = question + nonce + proof
-        DatagramSocket().use { socket ->
+        dial.own(DatagramSocket()).use { socket ->
             socket.broadcast = true
-            val end = System.nanoTime() + timeoutMs * 1_000_000L
+            val end = System.nanoTime() + minOf(timeoutMs.toLong(), dial.remainingMs) * 1_000_000L
             // UDP packets can get lost, so the question is repeated.
             while (true) {
                 val left = (end - System.nanoTime()) / 1_000_000
@@ -70,28 +71,34 @@ class WifiConnector(
     private val hosts: List<String>,
     private val port: Int,
     private val fingerprint: ByteArray,
-    private val onConnected: (host: String, port: Int) -> Unit,
+    /** Called only after the laptop has proved who it is. */
+    private val onConfirmed: (host: String, port: Int) -> Unit,
 ) : Connector {
     private var known = hosts to port
+    private var latest: Pair<String, Int>? = null
 
-    override fun connect(): Socket {
+    override fun connect(dial: Dial): Socket {
         val (knownHosts, knownPort) = known
         val failure = try {
-            return open(knownHosts.take(1), knownPort)
+            return open(knownHosts.take(1), knownPort, dial)
         } catch (e: IOException) {
             e
         }
-        Discovery.find(fingerprint, knownPort)?.let { return open(listOf(it.host), it.port) }
+        Discovery.find(fingerprint, knownPort, dial = dial)?.let { return open(listOf(it.host), it.port, dial) }
         val others = knownHosts.drop(1)
         if (others.isEmpty()) throw failure
-        return open(others, knownPort)
+        return open(others, knownPort, dial)
     }
 
-    private fun open(candidates: List<String>, port: Int): Socket {
-        val socket = TcpConnector(candidates, port).connect()
-        val host = socket.inetAddress.hostAddress!!
-        known = (listOf(host) + known.first.filter { it != host }) to port
-        onConnected(host, port)
+    private fun open(candidates: List<String>, port: Int, dial: Dial): Socket {
+        val socket = TcpConnector(candidates, port).connect(dial)
+        latest = socket.inetAddress.hostAddress!! to port
         return socket
+    }
+
+    override fun confirmed() {
+        val (host, port) = latest ?: return
+        known = (listOf(host) + known.first.filter { it != host }) to port
+        onConfirmed(host, port)
     }
 }

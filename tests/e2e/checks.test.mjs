@@ -148,8 +148,11 @@ test("lost frames, a deep buffer, a wrong pitch and a lost session are rejected"
   r[12].depthMs = 101;
   rejects(stream, r, /held 101 ms/);
   r = rows();
-  r[12].ppm = -3001;
-  rejects(stream, r, /-3001 ppm/);
+  r[12].ppm = -5001;
+  rejects(stream, r, /-5001 ppm/);
+  r = rows();
+  r.forEach((x) => { x.ppm = 1501; });
+  rejects(stream, r, /did not settle/);
   r = rows();
   r[12].state = "Waiting";
   rejects(stream, r, /reported Waiting in second 12/);

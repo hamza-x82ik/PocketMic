@@ -12,8 +12,11 @@ public class ContinuityTests
 {
     private const int Step = 480;                          // 10 ms at 48 kHz, one call of the sound device
 
-    // A 1 kHz tone at -20 dB can change by at most 0.0131 from one sample to the next.
-    private const float MaxJump = 0.0135f;
+    // 10 ms hold 10.2 waves, so a lost frame leaves a jump. With 1000 Hz it would fit seamlessly.
+    private const double Tone = 1020;
+
+    // This tone at -20 dB changes by at most 0.0134 from one sample to the next.
+    private const float MaxJump = 0.0138f;
 
     /// <summary>Plays `steps` times 10 ms. `arriving` tells how many frames the network delivers before each step.</summary>
     private static (float[] Output, JitterBuffer Buffer) Play(int rate, int steps, Func<int, IEnumerable<int>> arriving)
@@ -29,7 +32,7 @@ public class ContinuityTests
             {
                 for (int i = 0; i < rate / 100; i++)
                     BinaryPrimitives.WriteInt16LittleEndian(pcm.AsSpan(i * 2),
-                        (short)Math.Round(3276.8 * Math.Sin(2 * Math.PI * 1000 * ((long)frame * rate / 100 + i) / rate)));
+                        (short)Math.Round(3276.8 * Math.Sin(2 * Math.PI * Tone * ((long)frame * rate / 100 + i) / rate)));
                 buffer.Write(pcm);
             }
             pipeline.Read(output.AsSpan(step * Step, Step));
@@ -51,8 +54,8 @@ public class ContinuityTests
         for (int i = 0; i + 2400 <= samples.Length; i += 2400)
         {
             var block = samples.Slice(i, 2400);
-            if (ToneAnalyzer.Purity(block, 1000, 48000) < 0.99
-                || Math.Abs(AudioLevel.ToDb((float)ToneAnalyzer.Level(block, 1000, 48000)) + 20) > 0.5) count++;
+            if (ToneAnalyzer.Purity(block, Tone, 48000) < 0.99
+                || Math.Abs(AudioLevel.ToDb((float)ToneAnalyzer.Level(block, Tone, 48000)) + 20) > 0.5) count++;
         }
         return count;
     }
@@ -97,7 +100,7 @@ public class ContinuityTests
     public void A_missing_sample_is_noticed()
     {
         var tone = new float[4800];
-        for (int i = 0; i < tone.Length; i++) tone[i] = (float)(0.1 * Math.Sin(2 * Math.PI * 1000 * i / 48000));
+        for (int i = 0; i < tone.Length; i++) tone[i] = (float)(0.1 * Math.Sin(2 * Math.PI * Tone * i / 48000));
         Assert.Equal(0, Jumps(tone));
         tone.AsSpan(1013).CopyTo(tone.AsSpan(1012 - 11));  // 12 samples cut out
         Assert.True(Jumps(tone) > 0);
