@@ -173,6 +173,23 @@ class LockPageTest : LockedPhone() {
         waitFor("Mic is live")                             // the notification
     }
 
+    /** Home and the power button directly after each other. The app hears about both almost at once. */
+    @Test
+    fun noPageIfThePhoneIsLockedRightAfterLeaving() {
+        openApp()
+        startSession()
+        repeat(6) {
+            shell("input keyevent KEYCODE_HOME KEYCODE_SLEEP")
+            until("the screen to go off") { !power.isInteractive }
+            until("the lock") { keyguard.isKeyguardLocked }
+            Thread.sleep(1500)
+            wake()
+            assertLockedWithoutThePage()
+            unlockForTheNextRound()
+            openApp()
+        }
+    }
+
     @Test
     fun thePageLetsTheScreenTurnOff() {
         lockInsideTheApp()

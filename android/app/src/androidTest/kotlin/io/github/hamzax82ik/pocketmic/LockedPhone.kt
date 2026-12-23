@@ -285,11 +285,16 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         while (!condition()) {
             if (System.nanoTime() > end) {
                 shell("screencap -p /data/local/tmp/pocketmic-failed.png")
-                throw AssertionError("Timed out: $what. State: ${MicService.state.value}. On the screen: ${visible().map { it.words() }.filter { it.isNotEmpty() }}")
+                throw AssertionError("Timed out: $what. State: ${MicService.state.value}. On the screen: ${visible().map { it.words() }.filter { it.isNotEmpty() }}\n${whatAndroidDid()}")
             }
             Thread.sleep(50)
         }
     }
+
+    /** The last times that Android started or paused a page, or switched the screen. For failed tests. */
+    private fun whatAndroidDid() = shell("logcat -b events -d -v time").lines()
+        .filter { line -> listOf("wm_pause", "wm_on_paused", "wm_on_resume", "wm_create", "wm_new_intent", "screen_toggled", "power_screen_state").any { it in line } }
+        .takeLast(40).joinToString("\n")
 
     protected companion object { const val PIN = "1234" }
 }
