@@ -1,3 +1,8 @@
 <resources>
     <style name="Theme.PocketMic" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- The page on the lock screen is black in both themes, also before it is drawn. -->
+    <style name="Theme.PocketMic.Lock" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
 </resources>

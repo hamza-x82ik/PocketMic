@@ -1,0 +1,167 @@
+package io.github.hamzax82ik.pocketmic
+
+import io.github.hamzax82ik.pocketmic.core.SessionState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** PocketMic's own page on the lock screen, while the phone is locked with a PIN. */
+class LockPageTest : LockedPhone() {
+    private fun lockInsideTheApp() {
+        openApp()
+        startSession()
+        lock()
+        wake()
+        waitFor("Unlock")
+    }
+
+    /** Everything a finger could press in our own window. Its text is the text inside the button. */
+    private fun buttons() = visible().filter { it.packageName == context.packageName && it.isClickable }.map { it.words() }.toSet()
+
+    private fun assertLockedWithoutThePage() {
+        until("the page to go") { !appIsOpen() }
+        assertTrue("the phone was unlocked", keyguard.isKeyguardLocked)
+    }
+
+    private fun enterPin(pin: String) {
+        shell("input text $pin")
+        shell("input keyevent KEYCODE_ENTER")
+    }
+
+    @Test
+    fun thePageMutesUnmutesAndStops() {
+        lockInsideTheApp()
+        assertTrue(keyguard.isKeyguardLocked)
+        waitFor("Mic is live")
+        waitFor("Sending to HP ZBook")
+        assertTrue("the real date", shows(SimpleDateFormat("EEEE, MMMM d", Locale.US).format(Date())))
+        checkButtons("Mute", "Stop", "Unlock")
+        assertEquals("all that can be pressed", setOf("Mute", "Stop", "Unlock"), buttons())
+        screenshot("page-live")
+
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        assertSilence()
+        waitFor("No voice being sent. Mic still ready.")
+        assertEquals("all that can be pressed", setOf("Unmute", "Stop", "Unlock"), buttons())
+        screenshot("page-muted")
+
+        laptop.goOffline()
+        waitFor("Reconnecting, still muted")
+        screenshot("page-reconnecting-muted")
+        laptop.comeBack()
+        until("the muted state", 20) { MicService.state.value is SessionState.Muted }
+        assertTrue("muted in the second HELLO", laptop.hellos.last().muted)
+        assertSilence()
+
+        tap("Unmute")
+        until("live") { MicService.state.value is SessionState.Live }
+        assertSound()
+        laptop.goOffline()
+        waitFor("Reconnecting")
+        screenshot("page-reconnecting")
+        laptop.comeBack()
+        until("live", 20) { MicService.state.value is SessionState.Live }
+
+        tap("Stop")
+        assertStopped()
+        assertLockedWithoutThePage()
+    }
+
+    @Test
+    fun unlockAsksForThePin() {
+        lockInsideTheApp()
+        tap("Unlock")
+        until("Android's question") { !shows("Mic is live") }
+        Thread.sleep(1000)
+        assertTrue("unlocked without a PIN", keyguard.isKeyguardLocked)
+        enterPin("9999")
+        Thread.sleep(1500)
+        assertTrue("unlocked with a wrong PIN", keyguard.isKeyguardLocked)
+        assertFalse("the app is open on a locked phone", shows("Sensitivity"))
+
+        enterPin(PIN)
+        until("the unlocked phone") { !keyguard.isKeyguardLocked }
+        waitFor("Sensitivity")
+        assertFalse("the page is still there", shows("Unlock"))
+        assertTrue("the session must go on", MicService.state.value is SessionState.Live)
+        assertSound()
+    }
+
+    @Test
+    fun goingBackLeadsToTheNormalLockScreen() {
+        lockInsideTheApp()
+        shell("input keyevent KEYCODE_BACK")
+        assertLockedWithoutThePage()
+        // The notification still has everything.
+        waitFor("Mic is live")
+        assertTrue(MicService.state.value is SessionState.Live)
+    }
+
+    @Test
+    fun thePageClosesWhenTheSessionEndsWithTheScreenOff() {
+        openApp()
+        startSession()
+        lock()
+        MicService.stop(context)
+        assertStopped()
+        wake()
+        assertLockedWithoutThePage()
+    }
+
+    @Test
+    fun noPageWithoutASession() {
+        openApp()
+        lock()
+        wake()
+        assertLockedWithoutThePage()
+    }
+
+    @Test
+    fun noPageIfAnotherAppWasOpen() {
+        openApp()
+        startSession()
+        shell("input keyevent KEYCODE_HOME")
+        until("the home screen") { !appIsOpen() }
+        lock()
+        wake()
+        assertLockedWithoutThePage()
+        waitFor("Mic is live")                             // the notification
+    }
+
+    @Test
+    fun thePageLetsTheScreenTurnOff() {
+        lockInsideTheApp()
+        shell("settings put system screen_off_timeout 10000")
+        shell("input tap 540 1500")                        // an empty place, starts the time again
+        until("the screen to go off by itself", 40) { !power.isInteractive }
+        assertTrue("the microphone goes on", MicService.state.value is SessionState.Live)
+        wake()
+        waitFor("Mic is live")
+        checkButtons("Mute", "Stop", "Unlock")
+    }
+
+    @Test
+    fun everythingFitsWithLargeText() {
+        for (scale in listOf("1.3", "2.0")) {
+            shell("settings put system font_scale $scale")
+            Thread.sleep(1500)
+            lockInsideTheApp()
+            tap("Mute")
+            waitFor("Unmute")
+            checkButtons("Unmute", "Stop", "Unlock")
+            screenshot("page-text-$scale")
+            tap("Stop")
+            assertStopped()
+            assertLockedWithoutThePage()
+            shell("locksettings clear --old $PIN")
+            shell("wm dismiss-keyguard")
+            until("the unlocked phone") { !keyguard.isKeyguardLocked }
+            shell("locksettings set-pin $PIN")
+        }
+    }
+}

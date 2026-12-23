@@ -40,7 +40,7 @@ internal class ScreenModel(application: Application) : AndroidViewModel(applicat
 }
 
 /**
- * The only window of the app. All screens are in the "ui" folder. This class adds what only
+ * The main window of the app. All screens are in the "ui" folder. This class adds what only
  * Android can do: permission questions, the Back button and the colour of the status bar.
  */
 class MainActivity : ComponentActivity() {
@@ -79,5 +79,6 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         screens.backend?.left()
         super.onPause()
+        LockActivity.showIfLocking(this)
     }
 }

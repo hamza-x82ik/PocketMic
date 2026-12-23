@@ -182,8 +182,8 @@ jobs:
           $adb shell wm size 1080x2400
           $adb shell wm density 480
           sleep 3
-          $adb shell am instrument -w -e class $app.NotificationCardTest $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
-          grep -q '^OK (3 tests)' result.txt
+          $adb shell am instrument -w -e class $app.NotificationCardTest,$app.LockPageTest $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
+          grep -q '^OK (11 tests)' result.txt
       - name: Collect results and screenshots
         if: always()
         run: |
