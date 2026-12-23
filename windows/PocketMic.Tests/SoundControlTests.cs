@@ -132,6 +132,14 @@ public class SoundControlTests
     }
 
     [Fact]
+    public void Phone_that_is_accepted_during_quit_does_not_open_the_device_again()
+    {
+        _sound.Close();
+        _sound.BeginSession(Phone());
+        AssertNobodyPlays();
+    }
+
+    [Fact]
     public async Task Cancelled_or_broken_test_gives_the_device_back()
     {
         using var cancel = new CancellationTokenSource();

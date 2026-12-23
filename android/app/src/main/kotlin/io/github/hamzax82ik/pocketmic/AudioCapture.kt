@@ -11,27 +11,38 @@ import android.os.Process
 import io.github.hamzax82ik.pocketmic.core.CaptureLoop
 import io.github.hamzax82ik.pocketmic.core.Recorder
 
+/** What [MicService] needs from a microphone. Tests use a pretend one that never records anything. */
+interface Microphone {
+    val sampleRate: Int
+    fun start(onFrame: (ShortArray) -> Unit, onSilenced: (Boolean) -> Unit, onFailed: () -> Unit)
+
+    /** Never blocks. No frame is delivered anymore. The microphone is released in the background. */
+    fun stop()
+
+    /** Waits until the microphone is really free. Not for the main thread. */
+    fun awaitReleased(ms: Long): Boolean
+}
+
 /**
  * The phone's microphone. It delivers complete 10 ms frames and knows nothing about
  * networks. The threading is in [CaptureLoop]; this class only talks to Android.
  * Create it with [open], which can take a moment, so not on the main thread.
  */
-class AudioCapture private constructor(first: AudioRecord, val sampleRate: Int, noiseSuppression: Boolean) {
+class AudioCapture private constructor(
+    first: AudioRecord, override val sampleRate: Int, noiseSuppression: Boolean,
+) : Microphone {
     @Volatile private var onSilenced: (Boolean) -> Unit = {}
     private val loop = CaptureLoop(
         AndroidRecorder(first), sampleRate, reopen = { create(sampleRate, noiseSuppression)?.let(::AndroidRecorder) },
     )
 
-    fun start(onFrame: (ShortArray) -> Unit, onSilenced: (Boolean) -> Unit, onFailed: () -> Unit) {
+    override fun start(onFrame: (ShortArray) -> Unit, onSilenced: (Boolean) -> Unit, onFailed: () -> Unit) {
         this.onSilenced = onSilenced
         loop.start({ Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO) }, onFrame, onFailed)
     }
 
-    /** Never blocks. No frame is delivered anymore. The microphone is released in the background. */
-    fun stop() = loop.stop()
-
-    /** Waits until the microphone is really free. Not for the main thread. */
-    fun awaitReleased(ms: Long): Boolean = loop.awaitReleased(ms)
+    override fun stop() = loop.stop()
+    override fun awaitReleased(ms: Long): Boolean = loop.awaitReleased(ms)
 
     private inner class AndroidRecorder(private val record: AudioRecord) : Recorder {
         // Android gives an app silence while a phone call uses the microphone. Tell the user.

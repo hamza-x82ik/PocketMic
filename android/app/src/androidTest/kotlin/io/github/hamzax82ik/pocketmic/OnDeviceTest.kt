@@ -6,15 +6,12 @@ import android.content.Context
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.PowerManager
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import io.github.hamzax82ik.pocketmic.core.AuthInfo
 import io.github.hamzax82ik.pocketmic.core.FakeReceiver
-import io.github.hamzax82ik.pocketmic.core.Fingerprint
 import io.github.hamzax82ik.pocketmic.core.MessageType
 import io.github.hamzax82ik.pocketmic.core.PairResult
 import io.github.hamzax82ik.pocketmic.core.PinnedTls
@@ -23,12 +20,7 @@ import io.github.hamzax82ik.pocketmic.core.StreamSocket
 import io.github.hamzax82ik.pocketmic.core.TcpConnector
 import io.github.hamzax82ik.pocketmic.core.pairOnce
 import java.net.Socket
-import java.security.KeyPairGenerator
-import java.security.KeyStore
-import java.security.spec.ECGenParameterSpec
 import java.util.concurrent.CopyOnWriteArrayList
-import javax.net.ssl.KeyManagerFactory
-import javax.net.ssl.SSLContext
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -50,6 +42,8 @@ class OnDeviceTest {
         *(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()),
     )
 
+    private val fingerprint = LaptopIdentity.fingerprint
+    private val tls = LaptopIdentity.tls
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val store = PairingStore(context)
     private val laptop = FakeReceiver(tls) { FakeReceiver.ready(it, if (it.auth.kind == "credential") null else "fresh") }
@@ -259,30 +253,6 @@ class OnDeviceTest {
             Thread.sleep(1000)
             screenshot("not-paired")
             until(5, "explanation") { (MicService.state.value as? SessionState.Stopped)?.error?.contains("Pair") == true }
-        }
-    }
-
-    private companion object {
-        val fingerprint: ByteArray
-
-        /** Android creates a self-signed certificate for each new Keystore key. */
-        val tls: SSLContext
-
-        init {
-            val alias = "pocketmic-test-laptop"
-            KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_EC, "AndroidKeyStore").apply {
-                initialize(
-                    KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN)
-                        .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                        .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA256)
-                        .build(),
-                )
-            }.generateKeyPair()
-            val keys = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-            fingerprint = Fingerprint.of(keys.getCertificate(alias).encoded)
-            val factory = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, null) }
-            // Only this key is wanted, but the app's own AES key in the same store is ignored by TLS.
-            tls = SSLContext.getInstance("TLS").apply { init(factory.keyManagers, null, null) }
         }
     }
 }

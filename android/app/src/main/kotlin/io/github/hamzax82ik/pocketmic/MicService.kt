@@ -48,7 +48,7 @@ class MicService : Service() {
      * carries its own Run and is thrown away if that is no longer the current one.
      */
     private class Run {
-        var capture: AudioCapture? = null
+        var capture: Microphone? = null
         var session: MicSession? = null
     }
 
@@ -99,7 +99,7 @@ class MicService : Service() {
     }
 
     private sealed interface Prepared {
-        class Ready(val laptop: PairedLaptop, val connector: Connector, val microphone: AudioCapture) : Prepared
+        class Ready(val laptop: PairedLaptop, val connector: Connector, val microphone: Microphone) : Prepared
         class Problem(val message: String) : Prepared
     }
 
@@ -115,7 +115,7 @@ class MicService : Service() {
         }
         if (previousCapture?.awaitReleased(2000) == false) return Prepared.Problem(NOT_RELEASED)
         val rates = if (bluetooth && !store.highQualityBluetooth) listOf(16000) else listOf(48000, 44100)
-        val microphone = AudioCapture.open(rates, store.noiseSuppression)
+        val microphone = openMicrophone(rates, store.noiseSuppression)
             ?: return Prepared.Problem("The microphone is not available. Is another app using it?")
         return Prepared.Ready(laptop, connector, microphone)
     }
@@ -187,7 +187,7 @@ class MicService : Service() {
     }
 
     /** Stopped is only true when Android has given the microphone back. Tell the user if it has not. */
-    private fun release(microphone: AudioCapture) {
+    private fun release(microphone: Microphone) {
         microphone.stop()
         previousCapture = microphone
         thread(name = "pocketmic-release", isDaemon = true) {
@@ -282,7 +282,11 @@ class MicService : Service() {
         @Volatile private var active: MicSession? = null
 
         /** The next session waits for it, so that two sessions never hold the microphone. */
-        @Volatile private var previousCapture: AudioCapture? = null
+        @Volatile private var previousCapture: Microphone? = null
+
+        /** Replaced by tests, which must never record a real person. */
+        @Volatile internal var openMicrophone: (rates: List<Int>, noiseSuppression: Boolean) -> Microphone? =
+            { rates, noiseSuppression -> AudioCapture.open(rates, noiseSuppression) }
 
         val state: StateFlow<SessionState> = mutableState.asStateFlow()
         val levelDb: StateFlow<Float> = mutableLevel.asStateFlow()

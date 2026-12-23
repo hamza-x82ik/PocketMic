@@ -9,7 +9,7 @@ const mute = live + 8000, unmute = live + 16_000;
 /** 30 seconds as the test sink would report them. `silent` says when the phone sent nothing. */
 function rows(silent = () => false) {
   return Array.from({ length: 30 }, (_, n) => ({
-    n, state: "Live", missing: 0, underflows: 0, droppedSamples: 0, depthMs: 40, ppm: 100,
+    n, state: "Live", rate: 48000, frames: 100 * n, missing: 0, underflows: 0, droppedSamples: 0, depthMs: 40, ppm: 100,
     blocks: Array.from({ length: 20 }, (_, i) => {
       const at = live + n * 1000 + (i + 1) * 50;
       return silent(at) ? { at, toneDb: -100, peakDb: -100, purity: 0 } : { at, toneDb: -20, peakDb: -20, purity: 1 };
@@ -156,4 +156,68 @@ test("lost frames, a deep buffer, a wrong pitch and a lost session are rejected"
   r = rows();
   r[12].state = "Waiting";
   rejects(stream, r, /reported Waiting in second 12/);
+});
+
+// A broken measurement proves nothing. It must never look like silence or like a good stream.
+
+test("a block without a real number is rejected, also inside the silence", () => {
+  for (const key of ["at", "toneDb", "peakDb", "purity"])
+    for (const value of [undefined, null, NaN, -Infinity, "-100"])
+      for (const row of [5, 12, 20]) {             // before, during and after the mute
+        const r = mutedRows();
+        r[row].blocks[14][key] = value;
+        rejects(muting, r, /is not a measurement/);
+      }
+  const r = rows();
+  r[29].blocks.slice(-4).forEach((b) => { delete b.at; });
+  rejects(stream, r, /is not a measurement/);
+});
+
+test("a counter that is missing, negative or runs backwards is rejected", () => {
+  for (const key of ["frames", "missing", "underflows", "droppedSamples"]) {
+    for (const value of [undefined, null, NaN, -1, 0.5, "0"]) {
+      const r = rows();
+      r[12][key] = value;
+      rejects(stream, r, /is not a measurement/);
+    }
+    const r = rows();
+    r.slice(0, 13).forEach((x) => { x[key] = 5000; });
+    rejects(stream, r, /went back/);
+  }
+  const r = rows();
+  delete r[12].ppm;
+  rejects(stream, r, /is not a measurement/);
+});
+
+test("counters may start again with a new session", () => {
+  const r = rows((at) => at > live + 5000 && at <= live + 15_000);
+  r.forEach((x) => { if (x.n < 10) { x.underflows = 2; x.droppedSamples = 960; } else x.frames = Math.max(0, x.n - 14) * 100; });
+  recovery(r);
+});
+
+test("times that do not fit the number of played samples are rejected", () => {
+  let r = rows();
+  r[12].blocks[7].at = r[12].blocks[6].at;          // the same time twice
+  rejects(stream, r, /played at the wrong time/);
+  r = rows();
+  r.forEach((x) => x.blocks.forEach((b) => { b.at = live + x.n * 1000 + 50; }));
+  rejects(stream, r, /played at the wrong time/);
+  r = rows();
+  r[29].blocks.slice(-3).forEach((b) => { b.at += 200; });       // moved out of the judged time
+  rejects(stream, r, /played at the wrong time/);
+});
+
+test("a measuring program that runs a little late and catches up passes", () => {
+  const r = rows();
+  [60, 55, 20].forEach((late, i) => { r[12].blocks[7 + i].at += late; });
+  assert.equal(stream(r).badMs, 0);
+});
+
+test("one burst may drop a quarter of a second of sound, not more", () => {
+  let r = rows();
+  r.slice(12).forEach((x) => { x.droppedSamples = 12_000; });
+  stream(r);
+  r = rows();
+  r.slice(12).forEach((x) => { x.droppedSamples = 12_001; });
+  rejects(stream, r, /thrown away/);
 });

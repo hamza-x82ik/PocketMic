@@ -136,6 +136,7 @@ public sealed class StorageTests : IDisposable
     public void Leftovers_of_a_crash_are_removed_but_nothing_else()
     {
         File.WriteAllText(Path.Combine(_folder.Path, "settings.json.0123.tmp"), "");
+        File.WriteAllText(Path.Combine(_folder.Path, "device.revoked.0123.tmp"), "");
         File.WriteAllText(Path.Combine(_folder.Path, "notes.tmp"), "");
         AppPaths.DeleteLeftovers(_folder.Path);
         Assert.Equal(["notes.tmp"], Directory.GetFiles(_folder.Path).Select(Path.GetFileName));
