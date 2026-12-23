@@ -152,8 +152,7 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
      * the phone is unlocked and the sound comes back.
      */
     protected fun checkUnmuteNeedsThePin() {
-        waitFor("Unmute")
-        val place = all("Unmute").first().place()
+        val place = find("Unmute").place()
         tap(place)
         try {
             until("Android's question for the PIN") { asksForPin() }
@@ -236,12 +235,16 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
     protected fun AccessibilityNodeInfo.place() = Rect().also(::getBoundsInScreen)
     protected fun all(words: String) = visible().filter { it.words() == words }
     protected fun shows(words: String) = all(words).isNotEmpty()
-    protected fun waitFor(words: String) = until("\"$words\" on the screen") { shows(words) }
+    protected fun waitFor(words: String) { find(words) }
 
-    protected fun tap(words: String) {
-        waitFor(words)
-        tap(all(words).first().place())
+    /** Waits for the words and returns what was found. A second look could come while the screen is redrawn. */
+    protected fun find(words: String): AccessibilityNodeInfo {
+        var found: AccessibilityNodeInfo? = null
+        until("\"$words\" on the screen") { found = all(words).firstOrNull(); found != null }
+        return found!!
     }
+
+    protected fun tap(words: String) = tap(find(words).place())
 
     protected fun tap(place: Rect) { shell("input tap ${place.centerX()} ${place.centerY()}") }
 

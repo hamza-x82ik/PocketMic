@@ -24,7 +24,7 @@ class NotificationCardTest : LockedPhone() {
 
     private fun openCard() {
         waitFor("Expand")
-        val card = all("Mic is live").first().place()
+        val card = find("Mic is live").place()
         // Other notifications have the same small arrow.
         tap(all("Expand").map { it.place() }.minBy { abs(it.centerY() - card.centerY()) })
         waitFor("Stop")

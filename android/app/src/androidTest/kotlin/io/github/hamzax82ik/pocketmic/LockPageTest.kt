@@ -99,7 +99,8 @@ class LockPageTest : LockedPhone() {
         lockInsideTheApp()
         shell("settings put system accelerometer_rotation 0")
         shell("settings put system user_rotation 1")
-        until("the turned page") { shows("Stop") && all("Stop").first().place().right > 0 && context.resources.displayMetrics.let { it.widthPixels > it.heightPixels } }
+        until("the turned screen") { context.resources.displayMetrics.let { it.widthPixels > it.heightPixels } }
+        Thread.sleep(1500)                                 // Android draws the page again
         checkButtons("Mute", "Stop")
         screenshot("page-turned")
         tap("Mute")
