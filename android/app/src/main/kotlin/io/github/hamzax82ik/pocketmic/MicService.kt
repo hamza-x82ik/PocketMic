@@ -1,6 +1,7 @@
 package io.github.hamzax82ik.pocketmic
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -83,7 +84,8 @@ class MicService : Service() {
         when (intent?.action) {
             ACTION_START -> if (current == null) begin()
             ACTION_MUTE -> setMuted(true)
-            ACTION_UNMUTE -> setMuted(false)
+            // Whoever holds the locked phone may mute and stop, but must not switch the microphone on.
+            ACTION_UNMUTE -> if (!getSystemService(KeyguardManager::class.java).isDeviceLocked) setMuted(false)
             ACTION_STOP -> finish(SessionState.Stopped(null))
         }
         // Android must not restart the microphone by itself.
@@ -281,45 +283,70 @@ class MicService : Service() {
         fun command(name: String) = PendingIntent.getService(
             this, name.hashCode(), Intent(this, MicService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
         )
-        fun action(icon: Int, label: String, intent: PendingIntent) =
-            Notification.Action.Builder(Icon.createWithResource(this, icon), label, intent).build()
+        fun action(icon: Int, label: String, intent: PendingIntent, unlockFirst: Boolean = false) =
+            Notification.Action.Builder(Icon.createWithResource(this, icon), label, intent)
+                .apply { if (Build.VERSION.SDK_INT >= 31) setAuthenticationRequired(unlockFirst) }.build()
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val card = sessionCard(mutableState.value, mutableMuted.value, mutableSilenced.value, laptopName)
-        val icon = if (card.muted) R.drawable.ic_mic_off else R.drawable.ic_mic
-        val muteLabel = if (card.muted) "Unmute" else "Mute"
-        val mute = command(if (card.muted) ACTION_UNMUTE else ACTION_MUTE)
+        val muted = mutableMuted.value
+        val icon = if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic
+        val muteLabel = if (muted) "Unmute" else "Mute"
         val stop = command(ACTION_STOP)
-        return Notification.Builder(this, CHANNEL)
+        // On a locked phone, Android asks for the PIN before it opens a window, but not before a command.
+        val muteButton = if (!muted) command(ACTION_MUTE)
+            else PendingIntent.getActivity(this, 1, UnmuteActivity.intent(this), PendingIntent.FLAG_IMMUTABLE)
+
+        fun builder(card: SessionCard) = Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon)
             .setContentTitle(card.title)
             .setContentText(card.text)
             .setColor(getColor(R.color.card))
             .setColorized(true)
-            // The lock screen shows it with its buttons, also if the user hides private notifications there.
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setCustomBigContentView(openedCard(card, icon, muteLabel, mute, stop))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(action(icon, muteLabel, mute))
+            .addAction(action(icon, muteLabel, command(if (muted) ACTION_UNMUTE else ACTION_MUTE), unlockFirst = muted))
             .addAction(action(R.drawable.ic_stop, getString(R.string.stop), stop))
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
-            .build()
+
+        fun card(hideLaptop: Boolean) = sessionCard(mutableState.value, muted, mutableSilenced.value, laptopName, hideLaptop)
+
+        // Android picks one of the two. If the user hides details on the lock screen, it shows the
+        // second one there. That one has the buttons but does not name the laptop.
+        val withoutDetails = card(hideLaptop = true).let {
+            builder(it).setCustomContentView(privateCard(it, muteLabel, muteButton, stop)).setVisibility(Notification.VISIBILITY_PUBLIC).build()
+        }
+        return card(hideLaptop = false).let {
+            builder(it).setCustomBigContentView(openedCard(it, icon, muteLabel, muteButton, stop))
+                .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(withoutDetails).build()
+        }
     }
 
-    private fun openedCard(card: SessionCard, icon: Int, muteLabel: String, mute: PendingIntent, stop: PendingIntent) =
-        RemoteViews(packageName, R.layout.notification_card).apply {
+    private fun cardViews(layout: Int, card: SessionCard, muteLabel: String, mute: PendingIntent, stop: PendingIntent) =
+        RemoteViews(packageName, layout).apply {
             setTextViewText(R.id.card_title, card.title)
-            setTextViewText(R.id.card_text, card.text)
-            setViewVisibility(R.id.card_text, if (card.text.isEmpty()) View.GONE else View.VISIBLE)
             setTextViewText(R.id.card_mute, muteLabel)
             setOnClickPendingIntent(R.id.card_mute, mute)
             setOnClickPendingIntent(R.id.card_stop, stop)
+            // Android 12 and newer add the edges, the icon and the name of the app.
+            if (Build.VERSION.SDK_INT >= 31) setViewPadding(R.id.card, 0, 0, 0, 0)
+        }
+
+    /** One line without details. Its text only grows a little, or the buttons would not fit. */
+    private fun privateCard(card: SessionCard, muteLabel: String, mute: PendingIntent, stop: PendingIntent) =
+        cardViews(R.layout.notification_card_private, card, muteLabel, mute, stop).apply {
+            val scale = resources.configuration.fontScale
+            if (scale > 1.1f) for ((view, size) in listOf(R.id.card_title to 14, R.id.card_mute to 15, R.id.card_stop to 15)) {
+                setTextViewTextSize(view, TypedValue.COMPLEX_UNIT_SP, size * 1.1f / scale)
+            }
+        }
+
+    private fun openedCard(card: SessionCard, icon: Int, muteLabel: String, mute: PendingIntent, stop: PendingIntent) =
+        cardViews(R.layout.notification_card, card, muteLabel, mute, stop).apply {
+            setTextViewText(R.id.card_text, card.text)
+            setViewVisibility(R.id.card_text, if (card.text.isEmpty()) View.GONE else View.VISIBLE)
             if (Build.VERSION.SDK_INT >= 31) {
-                // Android adds the icon, the name of the app and the edges.
                 setViewVisibility(R.id.card_header, View.GONE)
-                setViewPadding(R.id.card, 0, 0, 0, 0)
             } else {
                 setImageViewResource(R.id.card_icon, icon)
                 setInt(R.id.card_icon, "setColorFilter", getColor(R.color.card_secondary))
@@ -339,7 +366,7 @@ class MicService : Service() {
         private const val ACTION_MUTE = "mute"
         private const val ACTION_UNMUTE = "unmute"
         private const val ACTION_STOP = "stop"
-        private const val CHANNEL = "microphone"
+        internal const val CHANNEL = "microphone"
         private const val NOTIFICATION_ID = 1
         private const val NOT_RELEASED =
             "Stopped, but Android has not released the microphone. Close PocketMic in the list of recent apps and open it again."

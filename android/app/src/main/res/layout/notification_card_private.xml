@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For a lock screen that hides the contents of notifications. Android shows this one closed only, so both buttons are on its single line. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/card_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="16dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
+    tools:targetApi="28">
+
+    <TextView
+        android:id="@+id/card_title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif"
+        android:letterSpacing="-0.011"
+        android:maxLines="2"
+        android:textColor="#FFFFFFFF"
+        android:textFontWeight="600"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/card_mute"
+        style="@style/CardButton"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/card_button_quiet"
+        android:minWidth="48dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:textFontWeight="600"
+        android:textSize="15sp" />
+
+    <Button
+        android:id="@+id/card_stop"
+        style="@style/CardButton"
+        android:layout_marginStart="12dp"
+        android:background="@drawable/card_button_outlined"
+        android:minWidth="48dp"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:text="@string/stop"
+        android:textFontWeight="600"
+        android:textSize="15sp" />
+</LinearLayout>

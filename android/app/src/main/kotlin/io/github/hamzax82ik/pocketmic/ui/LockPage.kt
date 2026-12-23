@@ -60,7 +60,8 @@ fun LockPage(
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.padding(top = 44.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // A phone on its side is not high enough for the full distance above the clock.
+            Column(Modifier.padding(top = if (screen < 480.dp) 0.dp else 44.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // Large already, so the text size of the phone does not change it.
                 with(LocalDensity.current) {
                     Text(

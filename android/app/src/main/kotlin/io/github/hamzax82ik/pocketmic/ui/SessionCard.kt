@@ -12,17 +12,20 @@ data class SessionCard(
     val muted: Boolean,
 )
 
-/** @param laptop the name of the paired laptop, or empty as long as it is not known. */
-fun sessionCard(state: SessionState, muted: Boolean, silenced: Boolean, laptop: String): SessionCard {
+/**
+ * @param laptop the name of the paired laptop, or empty as long as it is not known.
+ * @param hideLaptop for a locked phone whose owner does not want details on the lock screen.
+ */
+fun sessionCard(state: SessionState, muted: Boolean, silenced: Boolean, laptop: String, hideLaptop: Boolean = false): SessionCard {
     val (title, text) = when (state) {
         is SessionState.Live, is SessionState.Muted -> when {
             silenced -> "Interrupted" to "Another app is using the mic"
             muted || state is SessionState.Muted -> "Muted" to "No voice being sent. Mic still ready."
-            else -> "Mic is live" to "Sending to ${(state as SessionState.Live).receiverName}"
+            else -> "Mic is live" to "Sending to ${if (hideLaptop) "your laptop" else (state as SessionState.Live).receiverName}"
         }
         is SessionState.Reconnecting -> (if (muted) "Reconnecting, still muted" else "Reconnecting") to "The mic may still be active"
         // After Stop there is no card anymore.
-        is SessionState.Connecting, is SessionState.Stopped -> "Connecting" to laptop
+        is SessionState.Connecting, is SessionState.Stopped -> "Connecting" to if (hideLaptop) "" else laptop
     }
     return SessionCard(title, text, muted)
 }

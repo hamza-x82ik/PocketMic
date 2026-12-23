@@ -1,6 +1,7 @@
 import io.github.hamzax82ik.pocketmic.core.SessionState
 import io.github.hamzax82ik.pocketmic.ui.sessionCard
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,6 +30,15 @@ class SessionCardTest {
         // Unmute was pressed, but the session is still muted.
         assertEquals("Muted", words(SessionState.Muted("HP ZBook"), muted = false).first)
         for (muted in listOf(false, true)) assertEquals("Interrupted", words(live, muted, silenced = true).first)
+    }
+
+    @Test
+    fun theLaptopIsNeverNamedIfDetailsAreHidden() {
+        for (state in listOf(SessionState.Connecting, live, SessionState.Muted("HP ZBook"), lost)) for (muted in listOf(false, true)) {
+            val card = sessionCard(state, muted, false, "HP ZBook", hideLaptop = true)
+            assertFalse("$card", "HP" in card.title + card.text)
+        }
+        assertEquals("Sending to your laptop", sessionCard(live, false, false, "HP ZBook", hideLaptop = true).text)
     }
 
     @Test
