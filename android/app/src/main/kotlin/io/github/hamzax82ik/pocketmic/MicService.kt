@@ -27,6 +27,8 @@ import io.github.hamzax82ik.pocketmic.core.SessionConfig
 import io.github.hamzax82ik.pocketmic.core.SessionState
 import io.github.hamzax82ik.pocketmic.core.SessionStats
 import io.github.hamzax82ik.pocketmic.core.WifiConnector
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,8 +36,8 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Keeps the microphone and the connection running while the screen is off. It
- * only starts when the user presses Start, never at boot, and always shows a
- * notification with a Stop button.
+ * only starts when the user presses Start, never at boot. It shows a notification
+ * with Mute and Stop, unless the user has turned notifications off.
  *
  * All fields are used on the main thread only. Slow work, such as opening the
  * microphone, runs on other threads and hands its result back to the main thread.
@@ -50,6 +52,14 @@ class MicService : Service() {
     private class Run {
         var capture: Microphone? = null
         var session: MicSession? = null
+
+        @Volatile var over = false
+            private set
+
+        @Synchronized fun end() { over = true }
+
+        /** For reports from the recording thread. After [end] none of them reaches the screen anymore. */
+        @Synchronized fun report(change: () -> Unit) { if (!over) change() }
     }
 
     private var current: Run? = null
@@ -64,15 +74,20 @@ class MicService : Service() {
         lastStartId = startId
         when (intent?.action) {
             ACTION_START -> if (current == null) begin()
-            ACTION_TOGGLE_MUTE -> current?.session?.let {
-                it.setMuted(!it.muted)
-                mutableMuted.value = it.muted
-                updateNotification()
-            }
+            ACTION_MUTE -> setMuted(true)
+            ACTION_UNMUTE -> setMuted(false)
             ACTION_STOP -> finish(SessionState.Stopped(null))
         }
         // Android must not restart the microphone by itself.
         return START_NOT_STICKY
+    }
+
+    /** Counts from the first moment on. While the microphone is still opening, [proceed] picks it up. */
+    private fun setMuted(muted: Boolean) {
+        val run = current ?: return
+        mutableMuted.value = muted
+        run.session?.setMuted(muted)
+        updateNotification()
     }
 
     private fun begin() {
@@ -93,7 +108,7 @@ class MicService : Service() {
         acquireLocks(store.transport == Transport.BLUETOOTH)
         // Reading the stored key and opening the microphone can take a while.
         thread(name = "pocketmic-open", isDaemon = true) {
-            val prepared = prepare(store)
+            val prepared = prepare(run, store)
             main.post { proceed(run, store, prepared) }
         }
     }
@@ -104,7 +119,7 @@ class MicService : Service() {
     }
 
     /** Runs in the background and changes nothing in the service. */
-    private fun prepare(store: PairingStore): Prepared {
+    private fun prepare(run: Run, store: PairingStore): Prepared {
         val laptop = store.load() ?: return Prepared.Problem("Pair with a laptop first.")
         if (!mayRecord()) return Prepared.Problem("Allow the microphone permission first.")
         val bluetooth = store.transport == Transport.BLUETOOTH
@@ -113,11 +128,19 @@ class MicService : Service() {
         } else {
             WifiConnector(laptop.hosts, laptop.port, laptop.fingerprint, store::rememberAddress)
         }
-        if (previousCapture?.awaitReleased(2000) == false) return Prepared.Problem(NOT_RELEASED)
         val rates = if (bluetooth && !store.highQualityBluetooth) listOf(16000) else listOf(48000, 44100)
-        val microphone = openMicrophone(rates, store.noiseSuppression)
-            ?: return Prepared.Problem("The microphone is not available. Is another app using it?")
-        return Prepared.Ready(laptop, connector, microphone)
+        // One after the other: an earlier Start may still be opening the microphone.
+        if (!opening.tryLock(5, TimeUnit.SECONDS)) return Prepared.Problem(NOT_RELEASED)
+        try {
+            if (previousCapture?.awaitReleased(2000) == false) return Prepared.Problem(NOT_RELEASED)
+            if (run.over) return Prepared.Problem("Stopped")          // nobody needs this microphone anymore
+            val microphone = openMicrophone(rates, store.noiseSuppression)
+                ?: return Prepared.Problem("The microphone is not available. Is another app using it?")
+            previousCapture = microphone
+            return Prepared.Ready(laptop, connector, microphone)
+        } finally {
+            opening.unlock()
+        }
     }
 
     private fun mayRecord() = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -134,21 +157,22 @@ class MicService : Service() {
             SessionConfig(
                 laptop.fingerprint, store.deviceId, store.deviceName,
                 AuthInfo("credential", laptop.credential), microphone.sampleRate,
+                startMuted = mutableMuted.value,
             ),
             prepared.connector,
             onState = { state -> main.post { onSessionState(run, state) } },
         )
         run.capture = microphone
         run.session = session
-        mutableMuted.value = false
         mutableGain.value = store.gainDb
         microphone.start(
             onFrame = { frame ->
                 Loudness.applyGain(frame, mutableGain.value)
-                mutableLevel.value = if (session.muted) -100f else Loudness.peakDb(frame)
+                val level = if (session.muted) -100f else Loudness.peakDb(frame)
+                run.report { mutableLevel.value = level }
                 session.offer(frame)
             },
-            onSilenced = { mutableSilenced.value = it },
+            onSilenced = { silenced -> run.report { mutableSilenced.value = silenced } },
             onFailed = {
                 main.post {
                     if (current === run) finish(SessionState.Stopped(
@@ -173,6 +197,7 @@ class MicService : Service() {
     /** The only way out: releases the microphone, the connection and the notification. Never waits. */
     private fun finish(end: SessionState.Stopped) {
         val run = current
+        run?.end()
         current = null
         active = null
         run?.capture?.let(::release)
@@ -180,6 +205,7 @@ class MicService : Service() {
         releaseLocks()
         mutableLevel.value = -100f
         mutableSilenced.value = false
+        mutableMuted.value = false                         // every Start begins unmuted
         mutableState.value = end
         stopForeground(STOP_FOREGROUND_REMOVE)
         // With the id, Android keeps the service if the user has already pressed Start again.
@@ -189,7 +215,6 @@ class MicService : Service() {
     /** Stopped is only true when Android has given the microphone back. Tell the user if it has not. */
     private fun release(microphone: Microphone) {
         microphone.stop()
-        previousCapture = microphone
         thread(name = "pocketmic-release", isDaemon = true) {
             if (!microphone.awaitReleased(3000)) main.post {
                 if (mutableState.value is SessionState.Stopped) mutableState.value = SessionState.Stopped(NOT_RELEASED)
@@ -251,14 +276,14 @@ class MicService : Service() {
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val muted = current?.session?.muted == true
+        val muted = mutableMuted.value
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
             .setContentTitle("PocketMic")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(action(ACTION_TOGGLE_MUTE, if (muted) "Unmute" else "Mute"))
+            .addAction(if (muted) action(ACTION_UNMUTE, "Unmute") else action(ACTION_MUTE, "Mute"))
             .addAction(action(ACTION_STOP, "Stop"))
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
@@ -266,7 +291,9 @@ class MicService : Service() {
 
     companion object {
         private const val ACTION_START = "start"
-        private const val ACTION_TOGGLE_MUTE = "toggleMute"
+        // Two commands instead of "toggle": tapping Mute twice in a hurry must not unmute.
+        private const val ACTION_MUTE = "mute"
+        private const val ACTION_UNMUTE = "unmute"
         private const val ACTION_STOP = "stop"
         private const val CHANNEL = "microphone"
         private const val NOTIFICATION_ID = 1
@@ -276,12 +303,16 @@ class MicService : Service() {
         // The screen reads these. They live here because the service outlives the screen.
         private val mutableState = MutableStateFlow<SessionState>(SessionState.Stopped(null))
         private val mutableLevel = MutableStateFlow(-100f)
+        /** What the user wants. The screen, the notification and the session all follow this one value. */
         private val mutableMuted = MutableStateFlow(false)
         private val mutableSilenced = MutableStateFlow(false)
         private val mutableGain = MutableStateFlow(0f)
         @Volatile private var active: MicSession? = null
 
-        /** The next session waits for it, so that two sessions never hold the microphone. */
+        /** Held while a microphone is being opened. */
+        private val opening = ReentrantLock()
+
+        /** The last opened microphone. The next Start waits for its release, so that there are never two. */
         @Volatile private var previousCapture: Microphone? = null
 
         /** Replaced by tests, which must never record a real person. */
@@ -316,7 +347,7 @@ class MicService : Service() {
                 manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
         }
 
-        fun toggleMute(context: Context) = send(context, ACTION_TOGGLE_MUTE)
+        fun setMuted(context: Context, muted: Boolean) = send(context, if (muted) ACTION_MUTE else ACTION_UNMUTE)
         fun stop(context: Context) = send(context, ACTION_STOP)
 
         private fun send(context: Context, action: String) {

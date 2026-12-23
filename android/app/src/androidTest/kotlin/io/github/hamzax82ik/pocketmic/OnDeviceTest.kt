@@ -149,7 +149,7 @@ class OnDeviceTest {
             val received = audioFrames() - before
             assertTrue("only $received of about 2000 frames with the screen off", received > 1700)
 
-            MicService.toggleMute(context)
+            MicService.setMuted(context, true)
             until(5, "mute") { laptop.frames.any { f -> f.type == MessageType.MUTE } }
             Thread.sleep(300)
             val muted = audioFrames()

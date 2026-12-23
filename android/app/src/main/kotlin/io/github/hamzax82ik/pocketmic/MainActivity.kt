@@ -160,7 +160,7 @@ private fun MicScreen(store: PairingStore, laptop: PairedLaptop, returns: Int, o
 
     if (running) {
         Button(
-            onClick = { MicService.toggleMute(context) },
+            onClick = { MicService.setMuted(context, !muted) },
             modifier = Modifier.fillMaxWidth().height(72.dp),
             colors = if (muted) ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error) else ButtonDefaults.buttonColors(),
         ) {
