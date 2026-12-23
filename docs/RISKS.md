@@ -1,8 +1,9 @@
 # Risk review
 
 Self-review on 22 December 2026. An independent review by another AI tool followed,
-and its findings were corrected on 23 December 2026. The corrections have not been
-reviewed independently yet. This is not a professional security audit.
+and its findings were corrected on 23 December 2026. A second review confirmed most
+corrections and found one more fault, a mute that was ignored while starting. That last
+correction has not been reviewed independently yet. This is not a professional security audit.
 
 ## Fixed in this review
 
@@ -18,6 +19,9 @@ reviewed independently yet. This is not a professional security audit.
   connecting could still get in. Both are fixed and tested.
 - **Old speech after mute.** Up to some hundredths of a second could still be heard.
   The next block is now silent (tested without a real sound device).
+- **Mute while starting.** The phone ignored it until the microphone was open, and then
+  sent sound. A second review found this. Fixed and tested with the real buttons and a
+  pretend microphone.
 - **The phone's 60-second limit.** Slow attempts could extend it. It is now absolute.
 
 ## Security

@@ -26,12 +26,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 - The window and the console program can no longer run at the same time.
 - The phone app says when its notification, and with it the Stop button, is hidden.
 - Automatic tests judge every 50 ms of the sound and every required certification check.
+  A missing or impossible measurement is a failure.
 
 ### Fixed
 
 - The phone releases the microphone 60 seconds after losing the link, even if an
   attempt is still running. Stop works at once at any moment.
 - Turning the phone during pairing no longer interrupts it.
+- Mute pressed while the phone was still starting was ignored, and the microphone went
+  live. Mute now counts from the first moment. Tapping Mute twice no longer unmutes.
 - An old connection can no longer silence or stop a newer one.
 - *Test microphone path* can no longer mix its tone into a call or switch the sound off.
 - *Forget phone* also stops a phone that is just connecting, survives a restart if the

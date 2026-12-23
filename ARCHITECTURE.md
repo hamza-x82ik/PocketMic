@@ -58,4 +58,9 @@ A good order for reading the code: `protocol/v1.md`, `Framing.kt`,
   other way round: it counts at once, and the window says so if the disk refuses.
 - Both sides treat 6 seconds of silence on the link as a lost connection.
 - The receiver reopens its sound device, network port and Bluetooth service after errors and sleep.
+- Mute counts from the moment Start is pressed, also while the microphone is still
+  opening. The phone has one mute value. The screen, the notification, the first HELLO
+  and the session follow it. It ends with the session, so every Start begins unmuted.
+- Every press of Start owns its microphone and its reports. A late report of an earlier
+  one is ignored, and the next microphone opens only after the last one is released.
 - Stop is final. Nothing starts the microphone except the Start button.

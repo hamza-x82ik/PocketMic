@@ -68,7 +68,8 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
    microphone, and record 30 seconds of speech. Listen with headphones.
    **Pass:** you understand every word, without crackling or gaps.
 8. Tap **Mute**, record 5 seconds, tap **Unmute**. **Pass:** silence, then sound,
-   and no old word after unmuting.
+   and no old word after unmuting. Then tap Stop, tap **Start** and at once **Mute**, and
+   speak. **Pass:** nothing is recorded until you unmute.
 9. In Discord, Zoom or another voice app, select **CABLE Output** as the microphone.
    Test it with the app's own microphone test.
 

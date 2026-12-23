@@ -19,8 +19,13 @@ They cover the Android Keystore, Android's TLS, the microphone service with the
 screen off, mute, reconnection and quick restarts. The emulator's microphone and
 network are not real ones.
 
+Some of them replace the microphone by a pretend one that "speaks" numbers and can
+be held while it opens. They press the real Mute buttons on the screen and in the
+notification, and then look at the numbers that arrive at the simulated laptop.
+
 The end-to-end test judges every 50 ms of the tone: level, purity, gaps, silence
 while muted and recovery after a fault. The limits are in `tests/e2e/checks.mjs`.
+A missing or impossible measurement fails the test. It never counts as silence.
 The receiver tests hold two connections at chosen places, so that they meet in the
 wrong order every time. The Store job fails if the certification report is missing,
 incomplete or contains a failed required check.
@@ -43,6 +48,7 @@ Write down date, versions, phone, PC and result. Use headphones on the PC.
 - [ ] Record 30 seconds from CABLE Output in Sound Recorder and understand every word
 - [ ] Repeat with the router's internet cable unplugged
 - [ ] Mute and unmute: silence begins at once, no old word after unmuting
+- [ ] Tap Start and at once Mute, then speak: nothing is recorded until you unmute
 - [ ] Start the phone during **Test microphone path**: the test stops, the phone is heard
 - [ ] Use it in one real voice app
 
