@@ -17,7 +17,7 @@ enum class Tone { Idle, Live, Muted, Attention }
 @Immutable
 data class Station(val icon: ImageVector, val look: NodeLook, val name: String, val state: String, val soundArrives: Boolean = false)
 
-enum class WarningKind { WhatToCheck, MicrophoneOff, NoLaptop, NoLockScreenControls }
+enum class WarningKind { WhatToCheck, MicrophoneOff, NoLaptop, NotificationsOff }
 
 /** Shown as a small chip. Its panel holds [text] and one button. */
 @Immutable
@@ -155,8 +155,9 @@ fun noLaptopChosen(laptop: String) = Warning(
     "Pick $laptop once for Bluetooth and PocketMic will remember it.", "Choose laptop",
 )
 
-val noLockScreenControls = Warning(
-    WarningKind.NoLockScreenControls, MicIcons.Bell, "No lock-screen controls",
-    "Notifications are blocked. To mute or stop, come back to PocketMic.", "Allow notifications",
-    spoken = "Notifications are off, so there are no Mute and Stop buttons on the lock screen.",
+val notificationsOff = Warning(
+    WarningKind.NotificationsOff, MicIcons.Bell, "Notifications are off",
+    "The lock screen has Mute and Stop only if PocketMic is open when you lock the phone. Otherwise, come back to PocketMic to mute or stop.",
+    "Allow notifications",
+    spoken = "Notifications are off. The lock screen has Mute and Stop only if PocketMic is open when you lock the phone.",
 )

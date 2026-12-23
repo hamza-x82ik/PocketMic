@@ -264,7 +264,7 @@ private fun act(kind: WarningKind, app: PhoneBackend, nav: Navigator) = when (ki
     WarningKind.WhatToCheck -> nav.sheet = Sheet.Connection
     WarningKind.MicrophoneOff -> app.openAppSettings()
     WarningKind.NoLaptop -> chooseLaptop(app, nav)
-    WarningKind.NoLockScreenControls -> app.openNotificationSettings()
+    WarningKind.NotificationsOff -> app.openNotificationSettings()
 }
 
 private fun chooseLaptop(app: PhoneBackend, nav: Navigator) {

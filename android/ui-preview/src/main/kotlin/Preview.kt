@@ -21,7 +21,7 @@ import io.github.hamzax82ik.pocketmic.ui.Tone
 import io.github.hamzax82ik.pocketmic.ui.Warning
 import io.github.hamzax82ik.pocketmic.ui.microphoneOff
 import io.github.hamzax82ik.pocketmic.ui.noLaptopChosen
-import io.github.hamzax82ik.pocketmic.ui.noLockScreenControls
+import io.github.hamzax82ik.pocketmic.ui.notificationsOff
 import io.github.hamzax82ik.pocketmic.ui.stations
 import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
@@ -85,8 +85,8 @@ private val screens: Map<String, SampleBackend.(Navigator) -> Unit> = linkedMapO
     "ready, just stopped" to { released = false },
     "warning, microphone" to { warning = microphoneOff; canStart = false },
     "warning, no laptop" to { bluetooth = true; warning = noLaptopChosen(L) },
-    "warning, lock screen" to { live(); sampleLevel = { -30f }; warning = noLockScreenControls },
-    "warning panel" to { warning = noLockScreenControls; it.sheet = Sheet.Warning },
+    "warning, lock screen" to { live(); sampleLevel = { -30f }; warning = notificationsOff },
+    "warning panel" to { warning = notificationsOff; it.sheet = Sheet.Warning },
     "sensitivity" to { gainDb = 6; it.sheet = Sheet.Sensitivity },
     "sensitivity, live" to { live(); it.sheet = Sheet.Sensitivity },
     "connection" to { it.sheet = Sheet.Connection },

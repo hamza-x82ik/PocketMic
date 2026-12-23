@@ -38,7 +38,7 @@ import io.github.hamzax82ik.pocketmic.core.SessionState
 import io.github.hamzax82ik.pocketmic.ui.Navigator
 import io.github.hamzax82ik.pocketmic.ui.PhoneScreens
 import io.github.hamzax82ik.pocketmic.ui.PocketMicTheme
-import io.github.hamzax82ik.pocketmic.ui.noLockScreenControls
+import io.github.hamzax82ik.pocketmic.ui.notificationsOff
 import java.awt.GraphicsEnvironment
 
 /** The real phone screens in a window, to click and to watch. The microphone and the laptop are made up. */
@@ -80,7 +80,7 @@ fun TryIt() {
             Tool("a phone call takes the mic") { if (app.inSession) { app.connected(); app.silenced = true } }
             Tool("the laptop ends the session") { if (app.inSession) app.end(SessionState.Stopped("", "stopped_by_laptop")) }
             Tool("notifications are blocked: ${if (app.warning != null) "yes" else "no"}") {
-                app.warning = if (app.warning == null) noLockScreenControls else null
+                app.warning = if (app.warning == null) notificationsOff else null
             }
             Tool("the phone is not paired") { app.stop(); app.laptop = null; nav.back() }
             Text("Look", color = Color.White, fontWeight = FontWeight.Bold)

@@ -43,7 +43,7 @@ import io.github.hamzax82ik.pocketmic.ui.ScanProblem
 import io.github.hamzax82ik.pocketmic.ui.homeFacts
 import io.github.hamzax82ik.pocketmic.ui.microphoneOff
 import io.github.hamzax82ik.pocketmic.ui.noLaptopChosen
-import io.github.hamzax82ik.pocketmic.ui.noLockScreenControls
+import io.github.hamzax82ik.pocketmic.ui.notificationsOff
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -162,7 +162,7 @@ internal class RealBackend(private val context: Context, private val pairing: Pa
             microphoneDenied && !microphone -> microphoneOff
             bluetooth && stored != null && stored?.bluetoothAddress == null -> noLaptopChosen(stored!!.name)
             // Before the first Start, Android has not asked for either of them.
-            microphone && !MicService.canShowControls(context) -> noLockScreenControls
+            microphone && !MicService.canShowControls(context) -> notificationsOff
             else -> null
         }
     }
