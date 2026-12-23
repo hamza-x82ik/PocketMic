@@ -143,6 +143,7 @@ abstract class LockedPhone {
         val waiting = ArrayDeque(automation.windows.mapNotNull { it.root })
         while (waiting.isNotEmpty()) {
             val node = waiting.removeFirst()
+            if (!node.refresh()) continue                  // Android may hand out an old copy
             if (node.isVisibleToUser) found += node
             for (i in 0 until node.childCount) node.getChild(i)?.let { waiting += it }
         }

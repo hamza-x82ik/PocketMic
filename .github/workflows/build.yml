@@ -181,6 +181,7 @@ jobs:
           adb=$ANDROID_HOME/platform-tools/adb
           $adb shell wm size 1080x2400
           $adb shell wm density 480
+          $adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
           sleep 3
           $adb shell am instrument -w -e class $app.NotificationCardTest,$app.LockPageTest $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
           grep -q '^OK (11 tests)' result.txt
