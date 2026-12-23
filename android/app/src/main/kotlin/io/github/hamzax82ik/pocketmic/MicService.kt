@@ -316,6 +316,8 @@ class MicService : Service() {
         val withoutDetails = card(hideLaptop = true).let {
             builder(it).setCustomContentView(privateCard(it, muteLabel, muteButton, stop)).setVisibility(Notification.VISIBILITY_PUBLIC).build()
         }
+        // Android colours only cards of a running service, and marks only the main one by itself.
+        withoutDetails.flags = withoutDetails.flags or Notification.FLAG_FOREGROUND_SERVICE
         return card(hideLaptop = false).let {
             builder(it).setCustomBigContentView(openedCard(it, icon, muteLabel, muteButton, stop))
                 .setVisibility(Notification.VISIBILITY_PRIVATE).setPublicVersion(withoutDetails).build()
