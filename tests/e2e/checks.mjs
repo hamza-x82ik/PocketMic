@@ -3,8 +3,8 @@
 //
 // Input
 //   The receiver's test sink cuts the sound into blocks of 50 ms and prints one row
-//   for every 20 blocks (one second). A row has a number, the counters of the session
-//   and its blocks. A block has: at (when it was played), toneDb (level of the test
+//   for every 20 blocks (one second). A row has a number, the sample rate and counters
+//   of the session and its blocks. A block has: at (when it was played), toneDb (level of the test
 //   tone), peakDb (loudest sample) and purity (how much of the sound is the tone).
 //
 // Time
@@ -30,6 +30,11 @@ export const LIMITS = {
   maxDepthMs: 100,
   maxBadRunMs: 250,         // the longest single disturbance
   maxBadTotalMs: 500,       // all disturbances together
+  maxDropMs: 250,           // sound thrown away in one second, for example after a burst
+  // The sink counts samples, so the time of every block is known in advance. It may play a
+  // block a little late when the machine pauses, but hardly ever early.
+  maxLateMs: 100,
+  maxEarlyMs: 20,
   maxMissingAtStart: 10,    // frames lost before the judged part begins
 };
 
@@ -40,6 +45,40 @@ const check = (ok, message) => { if (!ok) throw new CheckFailed(message); };
 export function blocksBetween(rows, from, to) {
   return rows.flatMap((row) => row.blocks.map((b, i) => ({ ...b, id: `${row.n}.${i}`, row: row.n })))
     .filter((b) => b.at - BLOCK_MS >= from && b.at <= to);
+}
+
+const COUNTERS = ["frames", "missing", "underflows", "droppedSamples"];
+
+/** A value that is missing or not a number proves nothing. It must not pass as silence or as zero. */
+function checkNumbers(rows, what) {
+  const number = (v, name) => check(typeof v === "number" && Number.isFinite(v), `${what}: ${name} is not a measurement: ${v}`);
+  for (const r of rows) {
+    for (const key of ["n", "rate", "depthMs", "ppm", ...COUNTERS]) number(r[key], `${key} of row ${r.n}`);
+    for (const key of ["n", "rate", ...COUNTERS])
+      check(Number.isInteger(r[key]) && r[key] >= 0, `${what}: ${key} of row ${r.n} is not a measurement: ${r[key]}`);
+    r.blocks.forEach((b, i) => { for (const key of ["at", "toneDb", "peakDb", "purity"]) number(b[key], `${key} of block ${r.n}.${i}`); });
+  }
+}
+
+/** Every block has its place on the clock. A wrong time could move a bad block out of the judged part. */
+function checkTimes(rows, from, to, what) {
+  const all = rows.flatMap((r) => r.blocks.map((b, i) => ({ id: `${r.n}.${i}`, at: b.at, played: (r.n * 20 + i) * BLOCK_MS })));
+  const starts = all.map((b) => b.at - b.played).sort((a, b) => a - b);
+  const start = starts[Math.floor(starts.length / 2)];
+  for (const b of all) {
+    const expected = start + b.played, late = b.at - expected;
+    if (expected - BLOCK_MS < from || expected > to) continue;
+    check(late <= LIMITS.maxLateMs && late >= -LIMITS.maxEarlyMs, `${what}: block ${b.id} was played at the wrong time, ${late} ms late`);
+  }
+}
+
+/** Rows that lie completely inside the judged time. Nothing reconnects there, so counters only grow. */
+function rowsInside(rows, from, to, what) {
+  const inside = rows.filter((r) => r.blocks[0].at - BLOCK_MS >= from && r.blocks.at(-1).at <= to);
+  check(inside.length > 0, `${what}: no complete second was measured`);
+  for (let i = 1; i < inside.length; i++) for (const key of COUNTERS)
+    check(inside[i][key] >= inside[i - 1][key], `${what}: ${key} went back from ${inside[i - 1][key]} to ${inside[i][key]} in second ${inside[i].n}`);
+  return inside;
 }
 
 /** The measurement itself must be complete. A missing part would hide a missing sound. */
@@ -65,8 +104,10 @@ const show = (b) => `${b.id}: tone ${b.toneDb} dB, peak ${b.peakDb} dB, purity $
  */
 export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   check(to - from >= minMs, `${what}: only ${to - from} ms to judge, at least ${minMs} ms are needed`);
+  checkNumbers(rows, what);
   const blocks = blocksBetween(rows, from, to);
   checkCoverage(rows, blocks, from, to, what);
+  checkTimes(rows, from, to, what);
 
   const bad = blocks.filter((b) => !isTone(b));
   let run = 0, longest = 0;
@@ -76,7 +117,7 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   check(bad.length * BLOCK_MS <= LIMITS.maxBadTotalMs, `${what}: disturbed for ${bad.length * BLOCK_MS} ms in total (${examples})`);
 
   // Counters belong to a session. The first row in the window is the reference for the others.
-  const inside = rows.filter((r) => r.blocks[0].at - BLOCK_MS >= from && r.blocks.at(-1).at <= to);
+  const inside = rowsInside(rows, from, to, what);
   const dead = inside.find((r) => r.state !== "Live");
   check(!dead, `${what}: the receiver reported ${dead?.state} in second ${dead?.n}`);
   const grew = (key) => inside.filter((r, i) => i > 0 && r[key] > inside[i - 1][key]).length;
@@ -86,6 +127,8 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   check(badSeconds <= allowed, `${what}: ${badSeconds} seconds were disturbed, ${allowed} are allowed (${examples})`);
   check(underflows <= allowed, `${what}: the buffer ran dry in ${underflows} seconds: ${inside.map((r) => r.underflows).join(" ")}`);
   check(drops <= allowed, `${what}: sound was thrown away in ${drops} seconds: ${inside.map((r) => r.droppedSamples).join(" ")}`);
+  const burst = inside.find((r, i) => i > 0 && (r.droppedSamples - inside[i - 1].droppedSamples) * 1000 > LIMITS.maxDropMs * r.rate);
+  check(!burst, `${what}: more than ${LIMITS.maxDropMs} ms of sound was thrown away in second ${burst?.n}: ${inside.map((r) => r.droppedSamples).join(" ")}`);
 
   const missingAtStart = inside[0].missing, missing = inside.at(-1).missing - missingAtStart;
   check(missingAtStart <= LIMITS.maxMissingAtStart, `${what}: ${missingAtStart} frames missing at the start`);
@@ -102,8 +145,11 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
 /** Every single block of this time must be silent. There is no allowance. */
 export function checkSilence(rows, { from, to, minMs = 1000, what = "silence" }) {
   check(to - from >= minMs, `${what}: only ${to - from} ms to judge, at least ${minMs} ms are needed`);
+  checkNumbers(rows, what);
   const blocks = blocksBetween(rows, from, to);
   checkCoverage(rows, blocks, from, to, what);
+  checkTimes(rows, from, to, what);
+  rowsInside(rows, from, to, what);
   const loud = blocks.filter((b) => b.peakDb >= LIMITS.silenceDb);
   check(loud.length === 0, `${what}: sound leaked in ${loud.length} blocks (${loud.slice(0, 4).map(show).join("; ")})`);
   return { seconds: (to - from) / 1000 };
