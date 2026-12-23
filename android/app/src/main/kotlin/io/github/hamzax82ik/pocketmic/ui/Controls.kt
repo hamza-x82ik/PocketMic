@@ -1,9 +1,9 @@
 package io.github.hamzax82ik.pocketmic.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Ease
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -12,6 +12,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.FocusInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -40,6 +41,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -52,10 +55,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -86,11 +89,38 @@ import kotlinx.coroutines.flow.collectLatest
 
 // ---------- Pressing ----------
 
+/** Mixes two colours like a browser does. The one of Compose looks greyer half way. */
+fun mix(a: Color, b: Color, share: Float) = Color(
+    a.red + (b.red - a.red) * share, a.green + (b.green - a.green) * share, a.blue + (b.blue - a.blue) * share, a.alpha + (b.alpha - a.alpha) * share,
+)
+
+/** A colour that glides to its new value. */
+@Composable
+fun glidingColor(target: Color, ms: Int, easing: Easing): Color {
+    var from by remember { mutableStateOf(target) }
+    var to by remember { mutableStateOf(target) }
+    val way = remember { Animatable(1f) }
+    LaunchedEffect(target) {
+        if (target == to) return@LaunchedEffect
+        from = mix(from, to, way.value)
+        to = target
+        way.snapTo(0f)
+        way.animateTo(1f, tween(ms, easing = easing))
+    }
+    return if (LocalReducedMotion.current) target else mix(from, to, way.value)
+}
+
 /** How a control answers to a finger. The click itself never waits for any of this. */
 class Press(val touches: MutableInteractionSource, private val size: Animatable<Float, AnimationVector1D>) {
     val scale get() = size.value
 
+    /** The control got its focus from a finger or a mouse. Then it needs no line around it. */
+    var touched by mutableStateOf(false)
+        internal set
+
     internal suspend fun follow(still: Boolean) = touches.interactions.collectLatest { change ->
+        if (change is PressInteraction.Press) touched = true
+        if (change is FocusInteraction.Unfocus) touched = false
         val target = when (change) {
             is PressInteraction.Press -> PRESSED
             is PressInteraction.Release, is PressInteraction.Cancel -> 1f
@@ -120,7 +150,8 @@ fun Modifier.shrinks(press: Press) = graphicsLayer { scaleX = press.scale; scale
 fun Modifier.clicks(press: Press, shape: Shape, enabled: Boolean = true, role: Role = Role.Button, onClick: () -> Unit): Modifier {
     val focused by press.touches.collectIsFocusedAsState()
     val keyboard = LocalInputModeManager.current.inputMode == InputMode.Keyboard
-    return (if (focused && keyboard) border(3.dp, LocalMicColors.current.signal, shape) else this)
+    return (if (focused && keyboard && !press.touched) border(3.dp, LocalMicColors.current.signal, shape) else this)
+        .onPreviewKeyEvent { press.touched = false; false }
         .clickable(press.touches, indication = null, enabled = enabled, role = role, onClick = onClick)
 }
 
@@ -321,9 +352,9 @@ private fun Knob(checked: Boolean, locked: Boolean, touches: MutableInteractionS
     val left by animateDpAsState(
         if (!checked) 3.dp else if (pressed) 21.dp else 27.dp, if (still) snap() else tween(Motion.SWITCH_MS, easing = Motion.Curve),
     )
-    val track by animateColorAsState(
+    val track = glidingColor(
         // Locked: paler, so that it does not look like something to press.
-        (if (checked) colors.signal else colors.switchOff).let { if (locked) lerp(it.grey(), it, 0.35f) else it }, if (still) snap() else tween(Motion.SWITCH_MS, easing = Ease),
+        (if (checked) colors.signal else colors.switchOff).let { if (locked) mix(it.grey(), it, 0.35f) else it }, Motion.SWITCH_MS, Ease,
     )
     Canvas(Modifier.size(58.dp, 34.dp).alpha(if (locked) 0.6f else 1f)) {
         drawRoundRect(track, cornerRadius = CornerRadius(17.dp.toPx()))

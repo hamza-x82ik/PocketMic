@@ -30,6 +30,14 @@ for (shape in listOf("dark", "light", "320x700 text 160", "landscape")) {
     pictures { dependsOn(draw) }
 }
 
+// Saves the animations step by step: gradlew :ui-preview:motion
+tasks.register<JavaExec>("motion") {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "MotionFramesKt"
+    workingDir = rootDir
+    args(layout.buildDirectory.dir("screens").get().asFile.path)
+}
+
 // Opens the same screens in a window to try them: gradlew :ui-preview:tryIt
 tasks.register<JavaExec>("tryIt") {
     classpath = sourceSets["main"].runtimeClasspath

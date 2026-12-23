@@ -1,8 +1,6 @@
 package io.github.hamzax82ik.pocketmic.ui
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -135,9 +133,7 @@ private fun StatusField(
     val type = LocalMicType.current
     val still = LocalReducedMotion.current
     val target = colors.field(facts.tone)
-    val background by animateColorAsState(
-        target.background, if (still) snap() else tween(Motion.STATUS_MS, easing = Motion.Curve),
-    )
+    val background = glidingColor(target.background, Motion.STATUS_MS, Motion.Curve)
     val field = Field(background, target.content)
     val meter = rememberMeter(facts.metering, levelDb)
     val dark = facts.tone == Tone.Attention                 // the light meter colours do not show on yellow
