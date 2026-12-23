@@ -61,7 +61,7 @@
         android:fontFamily="sans-serif"
         android:letterSpacing="-0.011"
         android:lineHeight="24sp"
-        android:maxLines="2"
+        android:maxLines="3"
         android:textColor="#FFFFFFFF"
         android:textSize="17sp" />
 
