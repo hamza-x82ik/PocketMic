@@ -70,10 +70,6 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         }
         shell("settings put global stay_on_while_plugged_in 0")
         shell("settings put system screen_off_timeout 60000")
-        // A phone that nobody has touched for a minute may turn its screen off now, in the middle of
-        // the preparation. Turning it off and on starts the minute again.
-        shell("input keyevent KEYCODE_SLEEP")
-        until("the screen to go off") { !power.isInteractive }
         unlockWithoutPin()
         shell("settings put secure lock_screen_show_notifications 1")
         showDetailsOnTheLockScreen(true)
@@ -96,7 +92,13 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         store.forget()
     }
 
+    /**
+     * Turns the screen off and on first. That closes a question for the PIN that a test has left open.
+     * It also starts the time again after which the screen turns off by itself.
+     */
     private fun unlockWithoutPin() {
+        shell("input keyevent KEYCODE_SLEEP")
+        until("the screen to go off") { !power.isInteractive }
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         until("the unlocked phone") { !keyguard.isKeyguardLocked }
@@ -150,8 +152,18 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
      * the phone is unlocked and the sound comes back.
      */
     protected fun checkUnmuteNeedsThePin() {
-        tap("Unmute")
-        until("Android's question") { !shows("Unmute") }
+        waitFor("Unmute")
+        val place = all("Unmute").first().place()
+        tap(place)
+        try {
+            until("Android's question for the PIN") { asksForPin() }
+        } catch (e: AssertionError) {
+            // Still a failure. A second tap only tells whether the first one came at a bad moment.
+            val now = all("Unmute").map { it.place() }
+            now.firstOrNull()?.let(::tap)
+            Thread.sleep(3000)
+            throw AssertionError("Tapped at $place, Unmute is now at $now. A second tap ${if (asksForPin()) "works" else "does not work either"}.", e)
+        }
         Thread.sleep(1000)
         assertStillMuted("without a PIN")
         enterPin("9999")
@@ -166,6 +178,9 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         until("live") { MicService.state.value is SessionState.Live }
         assertSound()
     }
+
+    /** Only the page for the PIN has a button for emergency calls. Our card can still be behind it. */
+    private fun asksForPin() = shows("Emergency")
 
     private fun assertStillMuted(how: String) {
         assertTrue("the phone was unlocked $how", keyguard.isDeviceLocked)

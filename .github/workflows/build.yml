@@ -224,5 +224,11 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
+          name: failed-screen-${{ matrix.part }}
+          path: screenshots/pocketmic-failed.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v5
+        if: failure()
+        with:
           name: emulator-reports-${{ matrix.part }}
           path: android/app/build/reports/androidTests
