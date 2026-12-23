@@ -4,7 +4,7 @@ could reach it, and saves a picture of that window only, never of the desktop.
 Made for GitHub's Windows machines. It uses an empty data folder of its own, so
 the picture cannot show a paired phone or saved settings.
 #>
-param([string]$Exe = 'dist\PocketMic\PocketMic.exe', [string]$Screenshot = 'dist\screenshot.png')
+param([string]$Exe = 'dist\Duovaaz\Duovaaz.exe', [string]$Screenshot = 'dist\screenshot.png')
 $ErrorActionPreference = 'Stop'
 
 $env:POCKETMIC_DATA = Join-Path ([IO.Path]::GetTempPath()) "pocketmic-smoke-$PID"
@@ -14,7 +14,7 @@ try {
     foreach ($i in 1..40) {
         Start-Sleep -Milliseconds 500
         $app.Refresh()
-        if ($app.HasExited) { throw "PocketMic ended by itself with code $($app.ExitCode)." }
+        if ($app.HasExited) { throw "Duovaaz ended by itself with code $($app.ExitCode)." }
         if (-not $app.MainWindowHandle -or $app.MainWindowHandle -eq 0) { continue }
         $client = [Net.Sockets.TcpClient]::new()
         try { $client.Connect('127.0.0.1', 8765); $connected = $true; break } catch { } finally { $client.Dispose() }
@@ -35,7 +35,7 @@ try {
     $window = $app.MainWindowHandle
     [uint32]$process = 0
     [Native.Window]::GetWindowThreadProcessId($window, [ref]$process) | Out-Null
-    if ($process -ne $app.Id) { throw 'The window does not belong to PocketMic.' }
+    if ($process -ne $app.Id) { throw 'The window does not belong to Duovaaz.' }
     $area = New-Object Native.Window+Rect
     if (-not [Native.Window]::GetClientRect($window, [ref]$area) -or $area.Right -lt 200 -or $area.Bottom -lt 200) { throw 'The window has no usable size.' }
 
@@ -53,7 +53,7 @@ try {
     Write-Host "Picture of the window: $($image.Width) x $($image.Height), $($colors.Count) colours."
 
     $app.Refresh()
-    if ($app.HasExited) { throw 'PocketMic crashed after opening.' }
+    if ($app.HasExited) { throw 'Duovaaz crashed after opening.' }
     Write-Host "Memory: $([math]::Round($app.WorkingSet64 / 1MB)) MB"
 } finally {
     if (-not $app.HasExited) { $app.Kill(); $app.WaitForExit(5000) | Out-Null }

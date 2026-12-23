@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * PocketMic's page on the lock screen. It has these buttons and no others, because anybody who holds
+ * Duovaaz's page on the lock screen. It has these buttons and no others, because anybody who holds
  * the locked phone can press them. Always dark, like in the design. All sizes come from the prototype.
  *
  * @param mark the small logo, crossed out while muted.
@@ -90,7 +90,7 @@ private fun Card(card: SessionCard, mark: Painter, onMute: () -> Unit, onUnmute:
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(mark, null, Modifier.size(18.dp), tint = colors.secondary)
-            Text("PocketMic", style = type.supporting, color = colors.secondary)
+            Text("Duovaaz", style = type.supporting, color = colors.secondary)
         }
         Column(
             Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },

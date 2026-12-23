@@ -29,6 +29,7 @@ class PairedLaptop(
 
 /** Stores settings and the paired laptop. The credential is encrypted with an Android Keystore key. */
 class PairingStore(context: Context) {
+    // This name and KEY_NAME are older than the name Duovaaz. New ones would forget the paired laptop.
     private val prefs = context.applicationContext.getSharedPreferences("pocketmic", Context.MODE_PRIVATE)
 
     val deviceId: String

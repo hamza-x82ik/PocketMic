@@ -10,7 +10,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** PocketMic's own page on the lock screen, while the phone is locked with a PIN. */
+/** Duovaaz's own page on the lock screen, while the phone is locked with a PIN. */
 class LockPageTest : LockedPhone() {
     private fun lockInsideTheApp() {
         openApp()

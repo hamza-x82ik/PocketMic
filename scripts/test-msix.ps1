@@ -10,7 +10,7 @@ It refuses to run anywhere else, because Windows only installs a signed package.
 The script therefore signs a COPY with a test certificate and trusts it on that
 machine. Never do that on your own PC. The certificate is deleted at the end.
 #>
-param([string]$Package = 'dist\store\PocketMic-store-unsigned.msix', [string]$Name = 'PocketMic.TestOnly', [string]$Publisher = 'CN=PocketMic Test Only')
+param([string]$Package = 'dist\store\Duovaaz-store-unsigned.msix', [string]$Name = 'Duovaaz.TestOnly', [string]$Publisher = 'CN=Duovaaz Test Only')
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'This test runs only on GitHub machines.' }
 
@@ -36,17 +36,17 @@ try {
     Write-Host "Installed: $($installed.PackageFullName)"
 
     $rules = @(Get-NetFirewallRule -PolicyStore ActiveStore -Direction Inbound -ErrorAction SilentlyContinue |
-        Where-Object { ($_ | Get-NetFirewallApplicationFilter).Program -like '*PocketMic*' })
+        Where-Object { ($_ | Get-NetFirewallApplicationFilter).Program -like '*Duovaaz*' })
     Write-Host "Firewall rules that Windows added for the app: $($rules.Count)"
     $rules | ForEach-Object { Write-Host "  $($_.DisplayName), $($_.Profile), $($_.Action)" }
     if (-not $rules) { throw 'Windows added no firewall rule, so a phone could not connect.' }
     if ($rules | Where-Object { "$($_.Action)" -ne 'Allow' -or "$($_.Profile)" -ne 'Private' }) { throw 'A rule is not limited to private networks.' }
 
-    Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!PocketMic"
+    Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!Duovaaz"
     $answered = $false
     foreach ($i in 1..60) {
         Start-Sleep -Milliseconds 500
-        $app = Get-Process PocketMic -ErrorAction SilentlyContinue | Select-Object -First 1
+        $app = Get-Process Duovaaz -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $app -or $app.MainWindowHandle -eq 0) { continue }
         $listener = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($listener -and $listener.OwningProcess -eq $app.Id) { $answered = $true; break }

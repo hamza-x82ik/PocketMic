@@ -39,10 +39,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * PocketMic's page on the lock screen: status, Mute or Unmute, Stop and Unlock.
+ * Duovaaz's page on the lock screen: status, Mute or Unmute, Stop and Unlock.
  * Unmute and Unlock ask for the PIN or the finger. Mute and Stop work at once.
  *
- * This is a window of its own, and the only one of PocketMic that Android shows while the phone is
+ * This is a window of its own, and the only one of Duovaaz that Android shows while the phone is
  * locked. The main window stays behind the lock. This one knows nothing about pairing or settings,
  * so there is no way from here to anything else. If Android does not show it, the notification
  * still has the same buttons.
@@ -155,7 +155,7 @@ class LockActivity : ComponentActivity() {
     companion object {
         /**
          * Called when the main window goes to the background. The page is only for one case: the phone
-         * was just locked while PocketMic was open and a session is running.
+         * was just locked while Duovaaz was open and a session is running.
          */
         fun showIfLocking(from: Activity) {
             if (MicService.state.value is SessionState.Stopped) return

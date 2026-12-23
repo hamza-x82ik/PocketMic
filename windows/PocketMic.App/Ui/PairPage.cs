@@ -114,7 +114,7 @@ internal sealed class PairPage : Page
     {
         private readonly QrImage _image = new();
         private readonly Stack _expired = Note.Make("Code expired", "Choose New code to try again.", c => c.Card, c => c.Background);
-        private readonly Words _todo = new("On the phone, open PocketMic and choose **Scan QR code**.");
+        private readonly Words _todo = new("On the phone, open Duovaaz and choose **Scan QR code**.");
         private readonly Words _time = Words.Quiet("");
         private readonly ButtonRow _buttons;
         private bool _valid = true;

@@ -6,20 +6,18 @@ Microsoft signs Store packages, so no certificate is needed. The three identity
 values come from Partner Center (Product identity). The defaults are only for tests.
 #>
 param(
-    [string]$IdentityName = 'PocketMic.TestOnly',
-    [string]$Publisher = 'CN=PocketMic Test Only',
-    [string]$PublisherDisplayName = 'PocketMic test build',
-    [string]$DisplayName = 'PocketMic',
+    [string]$IdentityName = 'Duovaaz.TestOnly',
+    [string]$Publisher = 'CN=Duovaaz Test Only',
+    [string]$PublisherDisplayName = 'Duovaaz test build',
+    [string]$DisplayName = 'Duovaaz',
     # The Store wants a first number of at least 1 and a last number of 0.
     [string]$Version = '1.0.0.0',
-    [string]$Output = 'dist\store\PocketMic-store-unsigned.msix'
+    [string]$Output = 'dist\store\Duovaaz-store-unsigned.msix'
 )
 $ErrorActionPreference = 'Stop'
 if ($Version -notmatch '^[1-9]\d*\.\d+\.\d+\.0$') { throw 'The version must look like 1.2.3.0.' }
-# Another company's Store app is already called PocketMic, and Store names must be unique.
-if ($IdentityName -ne 'PocketMic.TestOnly' -and $DisplayName -match 'pocket\s*mic') {
-    throw 'The name PocketMic is taken in the Store. Pass the name you reserved with -DisplayName.'
-}
+# Another company's Store app is called PocketMic, the first name of this project.
+if ($DisplayName -match 'pocket\s*mic') { throw 'The name PocketMic is taken in the Store. This app is called Duovaaz.' }
 
 $root = Split-Path $PSScriptRoot -Parent
 $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" -ErrorAction SilentlyContinue |
@@ -38,6 +36,8 @@ New-Item -ItemType Directory -Force $work | Out-Null
 # Separate files instead of one big one: Windows then unpacks nothing at start.
 dotnet publish (Join-Path $root 'windows\PocketMic.App') -c Release -r win-x64 --self-contained -p:SatelliteResourceLanguages=en -p:DebugType=none -o $work -v q
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
+$old = @(Get-ChildItem $work -Recurse -Filter '*PocketMic*')
+if ($old) { throw "Files with the old name: $($old.Name -join ', ')" }
 Copy-Item (Join-Path $root 'packaging\msix\Assets') $work -Recurse
 Copy-Item (Join-Path $root 'LICENSE'), (Join-Path $root 'THIRD_PARTY_NOTICES.md') $work
 Copy-Item (Join-Path $root 'licenses') $work -Recurse

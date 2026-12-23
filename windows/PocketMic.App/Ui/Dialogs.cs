@@ -108,8 +108,8 @@ internal static class Dialogs
         var play = Dialog.Button("&Play test tone", ButtonLook.Main, run);
         return new Dialog("Test microphone path",
             Dialog.Plain(isCable
-                ? $"PocketMic will play a short tone into {output} and listen for it at CABLE Output. An app that is using CABLE Output will hear it."
-                : $"PocketMic will play a short tone into {output} and check that Windows really plays it. You will hear it."),
+                ? $"Duovaaz will play a short tone into {output} and listen for it at CABLE Output. An app that is using CABLE Output will hear it."
+                : $"Duovaaz will play a short tone into {output} and check that Windows really plays it. You will hear it."),
             Dialog.Row(cancel, play)) { Cancel = cancel, Default = play, First = play };
     }
 
@@ -155,7 +155,7 @@ internal static class Dialogs
         var cancel = Dialog.Button("Close", ButtonLook.Soft, close);
         var repeat = Dialog.Button("&Try again", ButtonLook.Main, again);
         return new Dialog($"{phone} wasn\u2019t removed", Glyph.Warning,
-            Dialog.Plain("PocketMic couldn\u2019t delete its saved pairing. The phone is disconnected and can\u2019t connect now, but it could connect again after PocketMic restarts."),
+            Dialog.Plain("Duovaaz couldn\u2019t delete its saved pairing. The phone is disconnected and can\u2019t connect now, but it could connect again after Duovaaz restarts."),
             Dialog.Row(cancel, repeat)) { Cancel = cancel, Default = repeat, First = repeat };
     }
 

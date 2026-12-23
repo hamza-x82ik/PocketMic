@@ -24,7 +24,7 @@
   </Resources>
 
   <Applications>
-    <Application Id="PocketMic" Executable="PocketMic.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Duovaaz" Executable="Duovaaz.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
           DisplayName="{{DISPLAY_NAME}}"
           Description="Receives sound from your paired phone"
@@ -44,7 +44,7 @@
   <Extensions>
     <!-- Lets the phone connect on networks marked Private. Public networks stay closed. -->
     <desktop2:Extension Category="windows.firewallRules">
-      <desktop2:FirewallRules Executable="PocketMic.exe">
+      <desktop2:FirewallRules Executable="Duovaaz.exe">
         <desktop2:Rule Direction="in" IPProtocol="TCP" Profile="private" LocalPortMin="8765" LocalPortMax="8765" />
         <desktop2:Rule Direction="in" IPProtocol="UDP" Profile="private" LocalPortMin="8765" LocalPortMax="8765" />
       </desktop2:FirewallRules>

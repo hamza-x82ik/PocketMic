@@ -17,7 +17,7 @@ public sealed record SessionInfo(
     long Frames, long MissingFrames, double RoundTripMs, JitterStats Buffer);
 
 /// <summary>
-/// Speaks the PocketMic protocol with one phone at a time. It does not know
+/// Speaks the Duovaaz protocol with one phone at a time. It does not know
 /// whether the bytes travel over Wi-Fi or Bluetooth: each transport accepts a
 /// connection and passes the stream to <see cref="HandleAsync"/>.
 /// </summary>
@@ -199,7 +199,7 @@ public sealed class ReceiverServer(
             RejectAsync(tls, code, message, retry);
 
         if (hello.Version != 1)
-            return await Reject("bad_version", "Please install the same version of PocketMic on both devices.").ConfigureAwait(false);
+            return await Reject("bad_version", "Please install the same version of Duovaaz on both devices.").ConfigureAwait(false);
         if (AudioFormat.FromHello(hello) is not { } format)
             return await Reject("bad_format", "The laptop does not support this audio format.").ConfigureAwait(false);
 

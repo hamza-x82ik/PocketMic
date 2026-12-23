@@ -3,10 +3,10 @@
     <OutputType>WinExe</OutputType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>PocketMic</AssemblyName>
-    <Product>PocketMic</Product>
-    <Description>PocketMic receiver for Windows</Description>
-    <ApplicationIcon>Icons/PocketMic.ico</ApplicationIcon>
+    <AssemblyName>Duovaaz</AssemblyName>
+    <Product>Duovaaz</Product>
+    <Description>Duovaaz receiver for Windows</Description>
+    <ApplicationIcon>Icons/Duovaaz.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- WFO5001: dark mode support is marked experimental in Windows Forms.

@@ -18,7 +18,7 @@ internal partial class MicWindow : Form
 
     public MicWindow()
     {
-        Text = "PocketMic";
+        Text = "Duovaaz";
         AutoScaleMode = AutoScaleMode.None;                  // every part calculates its own size
         FormBorderStyle = FormBorderStyle.Sizable;
         MaximizeBox = false;

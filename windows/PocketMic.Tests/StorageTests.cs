@@ -4,7 +4,28 @@ using Xunit;
 
 namespace PocketMic.Tests;
 
-/// <summary>What is remembered when the disk refuses, another program holds a file, or PocketMic restarts.</summary>
+/// <summary>These names are older than Duovaaz. If one changes, paired phones and settings are lost.</summary>
+public class KeptNameTests
+{
+    [Fact]
+    public void The_data_folder_keeps_its_name()
+    {
+        string? custom = Environment.GetEnvironmentVariable("POCKETMIC_DATA");
+        Environment.SetEnvironmentVariable("POCKETMIC_DATA", null);
+        try
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            Assert.Equal(Path.Combine(local, "PocketMic"), AppPaths.DefaultDataFolder);
+        }
+        finally { Environment.SetEnvironmentVariable("POCKETMIC_DATA", custom); }
+    }
+
+    [Fact]
+    public void The_pairing_code_keeps_its_beginning() =>
+        Assert.StartsWith("pocketmic://pair?v=1&", PairingUri.Build(["192.0.2.10"], 8765, new byte[32], "token", "PC", null));
+}
+
+/// <summary>What is remembered when the disk refuses, another program holds a file, or Duovaaz restarts.</summary>
 public sealed class StorageTests : IDisposable
 {
     private readonly TempFolder _folder = new();
@@ -126,7 +147,7 @@ public sealed class StorageTests : IDisposable
         using (var first = DataFolderLock.TryAcquire(_folder.Path))
         {
             Assert.NotNull(first);
-            Assert.Null(DataFolderLock.TryAcquire(_folder.Path));      // so "pocketmic-cli forget" refuses
+            Assert.Null(DataFolderLock.TryAcquire(_folder.Path));      // so "duovaaz-cli forget" refuses
         }
         using var again = DataFolderLock.TryAcquire(_folder.Path);
         Assert.NotNull(again);

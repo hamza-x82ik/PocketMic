@@ -75,7 +75,7 @@ public sealed class SoundControl(PlaybackPipeline pipeline, IAudioOutput output)
             interrupted = EndTestLocked();
             UpdateLocked();
         }
-        interrupted?.Interrupt("The test was stopped because PocketMic was closed.");
+        interrupted?.Interrupt("The test was stopped because Duovaaz was closed.");
     }
 
     private TestLease? EndTestLocked()

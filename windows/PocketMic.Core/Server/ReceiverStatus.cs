@@ -30,7 +30,7 @@ public sealed record ReceiverStatus(string Title, string Detail, StatusMood Mood
                 pairedPhone is null ? "Step 1 of 2: sound output" : "Sound output is missing", outputProblem, StatusMood.Attention),
             _ when storageProblem is not null => Show("Pairing problem", storageProblem, StatusMood.Attention),
             _ when pairedPhone is null => Show("Step 2 of 2: pair your phone", "Choose Pair phone to connect your phone.", StatusMood.Neutral),
-            _ => Show("Waiting", $"Press Start in PocketMic on {pairedPhone}.", StatusMood.Neutral),
+            _ => Show("Waiting", $"Press Start in Duovaaz on {pairedPhone}.", StatusMood.Neutral),
         };
     }
 

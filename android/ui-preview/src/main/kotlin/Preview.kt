@@ -80,7 +80,7 @@ private val screens: Map<String, SampleBackend.(Navigator) -> Unit> = linkedMapO
     "stopped by laptop" to { state = SessionState.Stopped("", "stopped_by_laptop") },
     "stopped, unknown phone" to { state = SessionState.Stopped("", "auth_failed") },
     "stopped, not released" to {
-        state = SessionState.Stopped("Stopped, but Android has not released the microphone. Close PocketMic in the list of recent apps and open it again.")
+        state = SessionState.Stopped("Stopped, but Android has not released the microphone. Close Duovaaz in the list of recent apps and open it again.")
     },
     "ready, just stopped" to { released = false },
     "warning, microphone" to { warning = microphoneOff; canStart = false },
@@ -101,7 +101,7 @@ private val screens: Map<String, SampleBackend.(Navigator) -> Unit> = linkedMapO
     "why camera" to { laptop = null; it.sheet = Sheet.WhyCamera },
     "scan" to { laptop = null; it.page = Page.Scan },
     "scan, pairing" to { laptop = null; busy = true; it.page = Page.Scan },
-    "scan, wrong code" to { laptop = null; scanProblem = ScanProblem("That isn\u2019t a PocketMic code", "Scan the code in the Pair phone window on your laptop."); it.page = Page.Scan },
+    "scan, wrong code" to { laptop = null; scanProblem = ScanProblem("That isn\u2019t a Duovaaz code", "Scan the code in the Pair phone window on your laptop."); it.page = Page.Scan },
     "camera off" to { laptop = null; it.page = Page.CameraOff },
     "details" to { laptop = null; typing = true; host = "192.0.2.24" },
     "details, no answer" to { laptop = null; typing = true; host = "192.0.2.24"; pairingError = "The laptop did not answer. Check the address, and that both are on the same network." },

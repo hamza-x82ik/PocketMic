@@ -7,7 +7,7 @@ using Windows.Networking.Sockets;
 namespace PocketMic.Core.Server;
 
 /// <summary>
-/// Offers the PocketMic service over Bluetooth Classic RFCOMM. Windows shows it
+/// Offers the Duovaaz service over Bluetooth Classic RFCOMM. Windows shows it
 /// to paired phones under a fixed UUID. Works without Wi-Fi and internet.
 /// </summary>
 public sealed class BluetoothTransport(ReceiverServer server, Action<string> log)

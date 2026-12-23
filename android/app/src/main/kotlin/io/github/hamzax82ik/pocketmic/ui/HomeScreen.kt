@@ -177,7 +177,7 @@ private fun StatusField(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-            Text("PocketMic", style = type.bodyStrong, color = field.content)
+            Text("Duovaaz", style = type.bodyStrong, color = field.content)
         }
         if (lying) {
             Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {

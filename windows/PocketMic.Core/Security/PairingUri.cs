@@ -15,6 +15,7 @@ public static class PairingUri
         parts.Add("t=" + token);
         if (bluetoothAddress is not null) parts.Add("b=" + bluetoothAddress);
         parts.Add("n=" + Uri.EscapeDataString(name));
+        // Part of protocol 1, like the first name of this project. Phones with an older app know only this.
         return "pocketmic://pair?" + string.Join('&', parts);
     }
 }

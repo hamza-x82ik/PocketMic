@@ -293,7 +293,7 @@ internal class RealBackend(private val context: Context, private val pairing: Pa
     private fun scanned(text: String) {
         val offer = PairingOffer.parse(text)
         when {
-            offer == null -> wrongCode = ScanProblem("That isn\u2019t a PocketMic code", "Scan the code in the Pair phone window on your laptop.")
+            offer == null -> wrongCode = ScanProblem("That isn\u2019t a Duovaaz code", "Scan the code in the Pair phone window on your laptop.")
             pairOverBluetooth && offer.bluetoothAddress == null -> wrongCode = ScanProblem(
                 "No Bluetooth on the laptop", "Turn on Bluetooth in Windows, choose New code, then scan again.",
             )

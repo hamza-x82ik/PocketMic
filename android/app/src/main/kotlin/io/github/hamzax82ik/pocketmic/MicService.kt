@@ -245,13 +245,13 @@ class MicService : Service() {
     @Suppress("DEPRECATION") // The high-performance mode is the one that works while the screen is off.
     private fun acquireLocks(bluetooth: Boolean) {
         wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "PocketMic:session").apply {
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Duovaaz:session").apply {
                 // Released in finish(). The limit is only a safety net for a forgotten session.
                 acquire(12 * 60 * 60 * 1000L)
             }
         if (bluetooth) return
         wifiLock = (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
-            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "PocketMic:wifi").apply { acquire() }
+            .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Duovaaz:wifi").apply { acquire() }
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) { active?.retryNow() }
         }
@@ -371,7 +371,7 @@ class MicService : Service() {
         internal const val CHANNEL = "microphone"
         private const val NOTIFICATION_ID = 1
         private const val NOT_RELEASED =
-            "Stopped, but Android has not released the microphone. Close PocketMic in the list of recent apps and open it again."
+            "Stopped, but Android has not released the microphone. Close Duovaaz in the list of recent apps and open it again."
 
         // The screen reads these. They live here because the service outlives the screen.
         private val mutableState = MutableStateFlow<SessionState>(SessionState.Stopped(null))

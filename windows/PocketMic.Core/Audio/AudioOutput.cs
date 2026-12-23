@@ -68,7 +68,7 @@ public sealed class AudioOutput(PlaybackPipeline pipeline, Action<string> log) :
         lock (_lock)
         {
             if (_thread is not null) return;
-            _thread = new Thread(Run) { IsBackground = true, Name = "PocketMic audio output" };
+            _thread = new Thread(Run) { IsBackground = true, Name = "Duovaaz audio output" };
             _thread.Start();
         }
     }

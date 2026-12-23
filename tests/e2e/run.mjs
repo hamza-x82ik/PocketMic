@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { checkMute, checkRecovery, checkStream } from "./checks.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const receiverExe = path.join(root, "windows/PocketMic.Cli/bin/Release/net10.0-windows10.0.19041.0/pocketmic-cli.exe");
+const receiverExe = path.join(root, "windows/PocketMic.Cli/bin/Release/net10.0-windows10.0.19041.0/duovaaz-cli.exe");
 const senderLib = path.join(root, "android/sender-cli/build/install/sender-cli/lib/*");
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, "bin/java") : "java";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

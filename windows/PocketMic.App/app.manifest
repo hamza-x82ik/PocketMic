@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Facts about the program that Windows reads before it starts. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
-  <assemblyIdentity version="1.0.0.0" name="PocketMic" />
+  <assemblyIdentity version="1.0.0.0" name="Duovaaz" />
 
   <!-- An ordinary program: it never asks for administrator rights. -->
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">

@@ -14,7 +14,7 @@ internal sealed class MainForm : MicWindow
     private const double SilenceSeconds = 3, LostSeconds = 60;       // the phone gives up after 60 seconds
 
     private readonly ReceiverHost _host;
-    private readonly NotifyIcon _tray = new() { Text = "PocketMic" };
+    private readonly NotifyIcon _tray = new() { Text = "Duovaaz" };
     private readonly TrayMenu _menu;
     private readonly System.Windows.Forms.Timer _timer = new() { Interval = 30 };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -37,7 +37,7 @@ internal sealed class MainForm : MicWindow
 
         View.Boost.Value = BoostFromSettings();
         View.Boost.ValueChanged += (_, _) => Save(_host.Settings with { GainDb = View.Boost.Value });
-        View.InstallCable += OpenCableWebsite;
+        View.OpenCableWebsite += OpenCableWebsite;
         View.ChooseOutput += ChooseOutput;
         View.PairPhone += OpenPairing;
         View.TestPath += AskForTest;
@@ -91,7 +91,7 @@ internal sealed class MainForm : MicWindow
         if (View.Show(facts)) ShowBehind();
         ShowState(facts.IconName);
         _menu.Show(facts);
-        string tip = "PocketMic: " + facts.Title;
+        string tip = "Duovaaz: " + facts.Title;
         if (tip.Length > 127) tip = tip[..127];              // Windows allows no more
         if (_tray.Text != tip) _tray.Text = tip;
         if (_trayState == facts.IconName) return;
@@ -199,7 +199,7 @@ internal sealed class MainForm : MicWindow
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             View.Boost.Value = BoostFromSettings();
-            Ask(Dialogs.Problem("The setting wasn\u2019t saved", $"PocketMic could not write its settings file, so nothing was changed. {e.Message}", CloseDialog));
+            Ask(Dialogs.Problem("The setting wasn\u2019t saved", $"Duovaaz could not write its settings file, so nothing was changed. {e.Message}", CloseDialog));
             return false;
         }
         finally { _savingSettings = false; }
@@ -219,7 +219,7 @@ internal sealed class MainForm : MicWindow
         _choiceProblem = choice.Problem;
     }
 
-    /// <summary>Notices a cable that was just installed or plugged in, without a restart of PocketMic.</summary>
+    /// <summary>Notices a cable that was just installed or plugged in, without a restart of Duovaaz.</summary>
     private void RefreshDevices()
     {
         // An open list must not change under the mouse.
@@ -254,7 +254,7 @@ internal sealed class MainForm : MicWindow
         : device.Name.Contains("16", StringComparison.Ordinal) ? "Similar name, 16 channels. Choose CABLE Input unless you know you need this."
         : UseThisOne;
 
-    /// <summary>VB-CABLE has its own license and its own installer. PocketMic only opens the website of its maker.</summary>
+    /// <summary>VB-CABLE has its own license and its own installer. Duovaaz only opens the website of its maker.</summary>
     private void OpenCableWebsite()
     {
         try { Process.Start(new ProcessStartInfo(CableWebsite) { UseShellExecute = true })?.Dispose(); }
@@ -377,7 +377,7 @@ internal sealed class MainForm : MicWindow
             if (OpenDialog is not null) CloseDialog();
             if (PairingOpen) ClosePairing();
             Hide();
-            if (!_hintShown) _tray.ShowBalloonTip(4000, "PocketMic is still running",
+            if (!_hintShown) _tray.ShowBalloonTip(4000, "Duovaaz is still running",
                 "Closing the window doesn\u2019t stop the mic. Stop it on your phone, or use this tray icon.", ToolTipIcon.Info);
             _hintShown = true;
             return;

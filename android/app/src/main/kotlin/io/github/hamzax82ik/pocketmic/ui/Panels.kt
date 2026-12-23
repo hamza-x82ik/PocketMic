@@ -324,7 +324,7 @@ private fun Reading(name: String, value: String?) {
 fun AddressPanel(address: String, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(address) }
     Text(
-        "PocketMic normally finds the laptop by itself. If it can\u2019t, type the address shown in Diagnostics on the laptop.",
+        "Duovaaz normally finds the laptop by itself. If it can\u2019t, type the address shown in Diagnostics on the laptop.",
         style = LocalMicType.current.body, color = LocalMicColors.current.text,
     )
     InputField("Address", text, { text = it.trim() }, onDone = { if (text.isNotEmpty()) onSave(text) })
@@ -340,7 +340,7 @@ fun WarningPanel(warning: Warning, onAction: () -> Unit) {
 @Composable
 fun BatteryPanel(onOpenSettings: () -> Unit) {
     Text(
-        "Some phones stop apps to save battery. On Samsung phones, open Settings, then Battery, then Background usage limits, and add PocketMic to Never sleeping apps.",
+        "Some phones stop apps to save battery. On Samsung phones, open Settings, then Battery, then Background usage limits, and add Duovaaz to Never sleeping apps.",
         style = LocalMicType.current.body, color = LocalMicColors.current.text,
     )
     Hint("Menu names differ between Android versions.")

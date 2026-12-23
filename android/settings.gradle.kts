@@ -13,7 +13,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "PocketMic"
+rootProject.name = "Duovaaz"
 include(":core", ":sender-cli", ":ui-preview")
 
 // The app needs the Android SDK. The other modules can be built and tested without it.

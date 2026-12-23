@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The file that users can see. The folders and namespaces keep the project's first name. -->
+    <AssemblyName>Duovaaz.Core</AssemblyName>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="NAudio" Version="3.4.0" />
     <PackageReference Include="QRCoder" Version="1.10.0" />

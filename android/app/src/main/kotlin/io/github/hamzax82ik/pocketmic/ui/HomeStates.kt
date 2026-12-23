@@ -140,24 +140,24 @@ fun stations(
 
 fun whatToCheck(bluetooth: Boolean) = Warning(
     WarningKind.WhatToCheck, MicIcons.Warning, "What to check",
-    if (bluetooth) "Check the laptop is awake and close by, with Bluetooth on and PocketMic open."
-    else "Check the laptop is awake, PocketMic is open there, and both use the same Wi-Fi or hotspot. No router? Switch to Bluetooth.",
+    if (bluetooth) "Check the laptop is awake and close by, with Bluetooth on and Duovaaz open."
+    else "Check the laptop is awake, Duovaaz is open there, and both use the same Wi-Fi or hotspot. No router? Switch to Bluetooth.",
     "Open connection",
 )
 
 val microphoneOff = Warning(
     WarningKind.MicrophoneOff, MicIcons.Mic, "Microphone access is off",
-    "PocketMic can\u2019t start until you allow it in Android settings.", "Open app settings",
+    "Duovaaz can\u2019t start until you allow it in Android settings.", "Open app settings",
 )
 
 fun noLaptopChosen(laptop: String) = Warning(
     WarningKind.NoLaptop, MicIcons.Bluetooth, "No laptop chosen",
-    "Pick $laptop once for Bluetooth and PocketMic will remember it.", "Choose laptop",
+    "Pick $laptop once for Bluetooth and Duovaaz will remember it.", "Choose laptop",
 )
 
 val notificationsOff = Warning(
     WarningKind.NotificationsOff, MicIcons.Bell, "Notifications are off",
-    "The lock screen has Mute and Stop only if PocketMic is open when you lock the phone. Otherwise, come back to PocketMic to mute or stop.",
+    "The lock screen has Mute and Stop only if Duovaaz is open when you lock the phone. Otherwise, come back to Duovaaz to mute or stop.",
     "Allow notifications",
-    spoken = "Notifications are off. The lock screen has Mute and Stop only if PocketMic is open when you lock the phone.",
+    spoken = "Notifications are off. The lock screen has Mute and Stop only if Duovaaz is open when you lock the phone.",
 )

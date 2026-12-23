@@ -1,10 +1,11 @@
 namespace PocketMic.Core.Security;
 
-/// <summary>Where PocketMic keeps its settings. Audio is never written here.</summary>
+/// <summary>Where Duovaaz keeps its settings. Audio is never written here.</summary>
 public static class AppPaths
 {
     private const int Attempts = 20, PauseMs = 50;
 
+    /// <summary>The folder keeps the project's first name. With a new one, every paired phone would be forgotten.</summary>
     public static string DefaultDataFolder =>
         Environment.GetEnvironmentVariable("POCKETMIC_DATA") is { Length: > 0 } custom
             ? custom
@@ -47,7 +48,7 @@ public static class AppPaths
     /// <summary>Throws if the file is still there after about a second.</summary>
     public static void Delete(string path) => Retry(() => File.Delete(path));
 
-    /// <summary>Removes what a crash left behind. Only call it while no other PocketMic uses the folder.</summary>
+    /// <summary>Removes what a crash left behind. Only call it while no other Duovaaz uses the folder.</summary>
     public static void DeleteLeftovers(string folder)
     {
         foreach (string file in Directory.GetFiles(folder, "*.tmp"))
@@ -87,7 +88,7 @@ public sealed class DataFolderLock : IDisposable
     private readonly FileStream _file;
     private DataFolderLock(FileStream file) => _file = file;
 
-    /// <summary>Returns null if another PocketMic is using the folder.</summary>
+    /// <summary>Returns null if another Duovaaz is using the folder.</summary>
     public static DataFolderLock? TryAcquire(string folder)
     {
         Directory.CreateDirectory(folder);

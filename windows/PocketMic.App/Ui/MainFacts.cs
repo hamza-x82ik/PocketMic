@@ -91,7 +91,7 @@ internal record MainFacts(ReceiverState State, string? Phone, bool Bluetooth, st
         Stage.NeedsPhone => "Sound output is ready. Pair your phone to finish.",
         Stage.OutputProblem => (Connected ? $"{PhoneName} is connected, but its sound has nowhere to go. " : "") + (
             OutputInUse ? "Another app has taken sole control of it. Close that app or choose another output."
-            : OutputMissing ? "Choose an output again. PocketMic won\u2019t pick one for you." : OutputProblem),
+            : OutputMissing ? "Choose an output again. Duovaaz won\u2019t pick one for you." : OutputProblem),
         Stage.PairingProblem => PairingProblem!,
         Stage.Live => Silent ? $"{PhoneName} is connected, but no sound is arriving. Check the phone." : $"Receiving {PhoneName} over {Transport}.",
         Stage.Muted => $"{PhoneName} is connected and muted. Unmute on the phone.",
@@ -102,7 +102,7 @@ internal record MainFacts(ReceiverState State, string? Phone, bool Bluetooth, st
     /// <summary>The one next step, as a button in the status band.</summary>
     public virtual string? NextStep => Stage switch
     {
-        Stage.NeedsCable => "&Install the cable",
+        Stage.NeedsCable => "&Open VB-Audio\u2019s website",
         Stage.NeedsOutput => "&Choose output",
         Stage.NeedsPhone => "&Pair phone",
         Stage.PairingProblem when Setup => "&Pair phone",

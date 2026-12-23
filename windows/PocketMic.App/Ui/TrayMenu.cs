@@ -13,7 +13,7 @@ internal sealed partial class TrayMenu : ContextMenuStrip
         ShowImageMargin = false;
         Items.AddRange([
             _status, new ToolStripSeparator(),
-            new ToolStripMenuItem("&Open PocketMic", null, (_, _) => open()), _disconnect, new ToolStripMenuItem("&Quit", null, (_, _) => quit()),
+            new ToolStripMenuItem("&Open Duovaaz", null, (_, _) => open()), _disconnect, new ToolStripMenuItem("&Quit", null, (_, _) => quit()),
         ]);
         if (SystemInformation.HighContrast) return;
         Renderer = new Look();
@@ -27,7 +27,7 @@ internal sealed partial class TrayMenu : ContextMenuStrip
 
     public void Show(MainFacts facts)
     {
-        string text = "PocketMic: " + facts.Title.Replace("&", "&&");
+        string text = "Duovaaz: " + facts.Title.Replace("&", "&&");
         if (_status.Text != text) _status.Text = text;
         _disconnect.Enabled = facts.Connected;
     }

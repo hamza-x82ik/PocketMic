@@ -105,7 +105,7 @@ fun FirstScreen(
     Box(Modifier.padding(top = 6.dp)) { logo() }
     Title("Use this phone as your laptop\u2019s microphone")
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Step(1, "On the laptop, open PocketMic and choose ", "Pair phone")
+        Step(1, "On the laptop, open Duovaaz and choose ", "Pair phone")
         Step(2, "Scan the code it shows. Pairing never turns the mic on.")
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -173,7 +173,7 @@ fun CameraOffScreen(canType: Boolean, onType: () -> Unit, onSettings: () -> Unit
         WideButton("Open app settings", WideLook.Second, onSettings)
     }) {
         Title("Camera access is off")
-        Body("PocketMic uses the camera only to read the pairing code." + if (canType) " You can also type the details instead." else "")
+        Body("Duovaaz uses the camera only to read the pairing code." + if (canType) " You can also type the details instead." else "")
     }
 
 // ---------- Pairing by typing ----------
@@ -226,7 +226,7 @@ fun MismatchScreen(onAgain: () -> Unit, onBack: () -> Unit, insets: WindowInsets
     WideButton("Cancel", WideLook.Second, onBack)
 }) {
     Title("Nothing was paired")
-    Body("The fingerprints didn\u2019t match, so PocketMic disconnected and saved nothing.")
+    Body("The fingerprints didn\u2019t match, so Duovaaz disconnected and saved nothing.")
     Body("Check the address on the laptop. If it\u2019s right and the fingerprint still differs, use a different network or Bluetooth.")
 }
 
@@ -248,7 +248,7 @@ fun NearbyOffScreen(onSettings: () -> Unit, onBack: () -> Unit, insets: WindowIn
     WideButton("Open app settings", WideLook.Main, onSettings)
 }) {
     Title("Nearby devices access is off")
-    Body("Android needs it before PocketMic can see your paired laptop. You can use Wi-Fi without it.")
+    Body("Android needs it before Duovaaz can see your paired laptop. You can use Wi-Fi without it.")
 }
 
 /** A device that is already paired in Android. */
@@ -268,7 +268,7 @@ fun ChooseLaptopScreen(
         } else if (devices.isEmpty()) {
             Title("No paired laptop yet")
             Body("Pair the phone and laptop in Bluetooth settings first. On Windows, open Settings, then Bluetooth & devices.")
-            Body("That pairing only introduces the devices. PocketMic still does its own pairing.", quiet = true)
+            Body("That pairing only introduces the devices. Duovaaz still does its own pairing.", quiet = true)
         } else {
             Body("Which one is your laptop?")
             for (device in devices) ChoiceCard(

@@ -79,7 +79,7 @@ internal sealed class MainView : Page
         foreach (Control part in Controls) part.Visible = part == _status;
         _status.Next.Click += (_, _) => (_facts?.Stage switch
         {
-            Stage.NeedsCable => InstallCable, Stage.NeedsOutput => ChooseOutput, _ => PairPhone,
+            Stage.NeedsCable => OpenCableWebsite, Stage.NeedsOutput => ChooseOutput, _ => PairPhone,
         })?.Invoke();
         _path.PairAgain.Click += (_, _) => PairPhone?.Invoke();
         _path.ChangeOutput.Click += (_, _) => ChooseOutput?.Invoke();
@@ -91,7 +91,7 @@ internal sealed class MainView : Page
         _copy.Click += (_, _) => CopyDetails?.Invoke();
     }
 
-    public event Action? InstallCable, ChooseOutput, PairPhone, TestPath, ForgetPhone, CopyDetails, DiagnosticsOpened;
+    public event Action? OpenCableWebsite, ChooseOutput, PairPhone, TestPath, ForgetPhone, CopyDetails, DiagnosticsOpened;
 
     public MicButton Diagnostics => _actions.Diagnostics;
     public MicSlider Boost => _boost.Slider;
@@ -325,7 +325,7 @@ internal sealed class PathCard : Card
         _link.Show(muted ? NodeLook.Ready : facts.Lost && !live ? NodeLook.Problem : flow, facts.LinkName, facts.LinkDetail,
             soundArrives: live, soundLeaves: reaches);
         _cable.Show(bad || !facts.IsCable ? NodeLook.Problem : flow, facts.OutputName, facts.OutputDetail, soundArrives: reaches);
-        _app.Show(NodeLook.Off, "Your call app", "Set its microphone to CABLE Output. PocketMic can\u2019t check it.", last: true, strong: "CABLE Output");
+        _app.Show(NodeLook.Off, "Your call app", "Set its microphone to CABLE Output. Duovaaz can\u2019t check it.", last: true, strong: "CABLE Output");
         _phone.ShowButton(facts.CanPair ? PairAgain : null);
         _cable.ShowButton(bad ? ChooseOutput : ChangeOutput);
         PerformLayout();
@@ -537,7 +537,7 @@ internal sealed class StepList : Block
     private static readonly (string Name, string Detail)[] Steps =
     [
         ("Virtual cable", "VB-CABLE is a separate program. Installing it may need an administrator and a restart."),
-        ("Sound output", "PocketMic sends to CABLE Input. Your call app listens to CABLE Output."),
+        ("Sound output", "Duovaaz sends to CABLE Input. Your call app listens to CABLE Output."),
         ("Phone", "Pair once with a QR code. It\u2019s remembered after that."),
     ];
     private bool[] _done = new bool[3];

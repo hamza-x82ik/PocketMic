@@ -47,7 +47,7 @@ fun main() {
     val room = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
     singleWindowApplication(
         WindowState(position = WindowPosition(Alignment.Center), size = DpSize(700.dp, minOf(880, room.height).dp)),
-        title = "PocketMic phone screens (sample data)",
+        title = "Duovaaz phone screens (sample data)",
     ) { TryIt() }
 }
 

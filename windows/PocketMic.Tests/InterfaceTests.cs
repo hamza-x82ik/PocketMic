@@ -140,7 +140,7 @@ public class WindowTests
             Application.DoEvents();
             return [.. All(window.View).OfType<MicButton>().Where(b => b.Visible).Select(b => b.Text.Replace("&", ""))];
         }
-        Assert.Equal(["Install the cable", "Choose an output"], Shown(Paired with { Phone = null, Output = null, CableInstalled = false }));
+        Assert.Equal(["Open VB-Audio\u2019s website", "Choose an output"], Shown(Paired with { Phone = null, Output = null, CableInstalled = false }));
         Assert.Equal(["Pair phone", "Test microphone path", "Change output"], Shown(Paired with { Phone = null }));
         Assert.DoesNotContain("Pair again", Shown(Paired with { State = ReceiverState.Live }));
         Assert.Contains("Pair again", Shown(Paired));

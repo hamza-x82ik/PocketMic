@@ -211,7 +211,7 @@ internal sealed class Transition : IDisposable
 /// <summary>The supplied logo files.</summary>
 internal static class Icons
 {
-    public static Icon App { get; } = Load("PocketMic", SystemInformation.IconSize);
+    public static Icon App { get; } = Load("Duovaaz", SystemInformation.IconSize);
 
     /// <param name="state">waiting, live, muted or problem.</param>
     public static Icon Small(string state, bool onDark) => Load($"{state}-{(onDark ? "dark" : "light")}", SystemInformation.SmallIconSize);

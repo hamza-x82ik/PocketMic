@@ -16,8 +16,8 @@ public sealed record ReceiverSettings
     public bool BluetoothEnabled { get; init; } = true;
 }
 
-/// <summary>Another PocketMic already uses the same data folder.</summary>
-public sealed class ReceiverBusyException() : IOException("PocketMic is already running. Look for its icon next to the clock, or close the console program.");
+/// <summary>Another Duovaaz already uses the same data folder.</summary>
+public sealed class ReceiverBusyException() : IOException("Duovaaz is already running. Look for its icon next to the clock, or close the console program.");
 
 /// <summary>
 /// The complete receiver without any user interface. The console program and
@@ -127,7 +127,7 @@ public sealed class ReceiverHost : IDisposable
                 { Port: > 0 and < 65536, GainDb: >= -20 and <= 30 } settings) return settings;
         }
         catch (JsonException) { }
-        Log("The settings file is damaged. PocketMic uses the default settings.");
+        Log("The settings file is damaged. Duovaaz uses the default settings.");
         return new ReceiverSettings();
     }
 

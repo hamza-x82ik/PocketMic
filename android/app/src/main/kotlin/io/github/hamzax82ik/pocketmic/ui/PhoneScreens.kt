@@ -246,7 +246,7 @@ private fun overlay(app: PhoneBackend, nav: Navigator): Overlay? {
         }
         Sheet.WhyCamera -> Overlay.Question(
             "Camera, just for the code",
-            "Android will ask for camera access. PocketMic uses it to read the pairing code and nothing else.",
+            "Android will ask for camera access. Duovaaz uses it to read the pairing code and nothing else.",
             "Not now", "Continue", close, onYes = nav::askForCamera,
         )
         Sheet.Forget -> Overlay.Question(

@@ -97,7 +97,7 @@ class SampleBackend(private val time: CoroutineScope? = null, paired: Boolean = 
     override fun saveAddress(address: String) { this.address = address }
     override fun forget() { laptop = null }
 
-    override fun openAppSettings() = println("The app would open the Android settings of PocketMic.")
+    override fun openAppSettings() = println("The app would open the Android settings of Duovaaz.")
     override fun openNotificationSettings() = println("The app would open the Android notification settings.")
     override fun openBluetoothSettings() = println("The app would open the Android Bluetooth settings.")
 
@@ -153,7 +153,7 @@ class SampleBackend(private val time: CoroutineScope? = null, paired: Boolean = 
 }
 
 private val logo by lazy {
-    val file = File("../windows/PocketMic.App/Icons").listFiles()!!.first { it.name == "PocketMic.ico" }
+    val file = File("../windows/PocketMic.App/Icons").listFiles()!!.first { it.name == "Duovaaz.ico" }
     org.jetbrains.skia.Image.makeFromEncoded(file.readBytes()).toComposeImageBitmap()
 }
 

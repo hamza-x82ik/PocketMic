@@ -11,7 +11,7 @@ class LockPageWithoutNotificationsTest : LockedPhone(notificationsAllowed = fals
         assertFalse("this test needs notifications to be denied", MicService.canShowControls(context))
         openApp()
         startSession()
-        waitFor("Notifications are off. The lock screen has Mute and Stop only if PocketMic is open when you lock the phone.")
+        waitFor("Notifications are off. The lock screen has Mute and Stop only if Duovaaz is open when you lock the phone.")
         lock()
         wake()
         waitFor("Mic is live")

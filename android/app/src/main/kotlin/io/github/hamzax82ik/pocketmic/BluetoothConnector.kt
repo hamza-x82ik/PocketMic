@@ -11,7 +11,7 @@ import java.io.IOException
 import java.net.Socket
 import java.util.UUID
 
-/** Connects to the PocketMic service on a paired laptop over Bluetooth Classic RFCOMM. */
+/** Connects to the Duovaaz service on a paired laptop over Bluetooth Classic RFCOMM. */
 @SuppressLint("MissingPermission") // The activity asks for BLUETOOTH_CONNECT; a refusal is handled below.
 class BluetoothConnector(private val context: Context, private val address: String) : Connector {
 
@@ -34,7 +34,7 @@ class BluetoothConnector(private val context: Context, private val address: Stri
             }
             return StreamSocket(socket.inputStream, socket.outputStream, socket)
         } catch (e: SecurityException) {
-            throw IOException("Allow Nearby devices for PocketMic to use Bluetooth.", e)
+            throw IOException("Allow Nearby devices for Duovaaz to use Bluetooth.", e)
         }
     }
 

@@ -29,13 +29,13 @@ async Task<int> RunCommand()
         case "forget": return Forget();
         default:
             Console.WriteLine("""
-                PocketMic console receiver
+                Duovaaz console receiver
 
-                  pocketmic-cli devices                    list sound devices
-                  pocketmic-cli selftest [--device TEXT]   play a test tone and check that it arrives
-                  pocketmic-cli run [--device TEXT] [--pair] [--gain DB] [--port N]
+                  duovaaz-cli devices                    list sound devices
+                  duovaaz-cli selftest [--device TEXT]   play a test tone and check that it arrives
+                  duovaaz-cli run [--device TEXT] [--pair] [--gain DB] [--port N]
                                                            receive audio from the phone
-                  pocketmic-cli forget                     revoke the paired phone
+                  duovaaz-cli forget                     revoke the paired phone
 
                 --device takes part of a device name or its number from "devices".
                 Without it, the virtual cable is used if there is exactly one.
@@ -50,7 +50,7 @@ int Forget()
     using var folder = DataFolderLock.TryAcquire(AppPaths.DefaultDataFolder);
     if (folder is null)
     {
-        Console.Error.WriteLine("Nothing was changed, because PocketMic is running. Use Forget phone in its window, or quit it first.");
+        Console.Error.WriteLine("Nothing was changed, because Duovaaz is running. Use Forget phone in its window, or quit it first.");
         return 1;
     }
     if (new DeviceStore(AppPaths.DefaultDataFolder).Forget())
@@ -65,7 +65,7 @@ int Forget()
 int ListDevices()
 {
     var playback = AudioDevices.Playback();
-    Console.WriteLine("Playback devices (PocketMic plays into one of these):");
+    Console.WriteLine("Playback devices (Duovaaz plays into one of these):");
     for (int i = 0; i < playback.Count; i++)
         Console.WriteLine($"  {i + 1}. {playback[i].Name}{(playback[i].IsVirtualCable ? "   <- recommended" : "")}");
     Console.WriteLine("Recording devices (voice apps record from one of these):");
@@ -78,7 +78,7 @@ int ListDevices()
 AudioDevice? ChooseDevice(string? savedId, string? savedName)
 {
     var choice = DeviceChoice.Resolve(AudioDevices.Playback(), savedId, savedName, Option("--device"));
-    if (choice.Problem is { } problem) Console.Error.WriteLine(problem + " Use --device, see \"pocketmic-cli devices\".");
+    if (choice.Problem is { } problem) Console.Error.WriteLine(problem + " Use --device, see \"duovaaz-cli devices\".");
     return choice.Device;
 }
 
@@ -141,7 +141,7 @@ async Task<int> RunReceiver()
         if (testSink) Console.WriteLine("TEST-PAIR " + uri);
         using var qr = QRCodeGenerator.GenerateQrCode(uri, QRCodeGenerator.ECCLevel.L);
         Console.WriteLine(new AsciiQRCode(qr).GetGraphicSmall(invert: true));
-        Console.WriteLine($"Scan this with PocketMic on the phone (5 minutes), or type the code {offer.Code} (2 minutes).");
+        Console.WriteLine($"Scan this with Duovaaz on the phone (5 minutes), or type the code {offer.Code} (2 minutes).");
         Console.WriteLine($"Certificate fingerprint:\n  {host.Identity.FingerprintText}");
     }
     Console.WriteLine("Press Ctrl+C to stop.");

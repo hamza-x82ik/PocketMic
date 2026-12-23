@@ -16,8 +16,9 @@ class PairingOffer(
     val receiverName: String,
 ) {
     companion object {
-        /** Returns null if the text is not a valid PocketMic code. */
+        /** Returns null if the text is not a valid Duovaaz code. */
         fun parse(text: String): PairingOffer? {
+            // Part of protocol 1. It keeps the project's first name, so that old and new versions pair.
             val prefix = "pocketmic://pair?"
             if (!text.startsWith(prefix) || text.length > 2000) return null
             return try {
