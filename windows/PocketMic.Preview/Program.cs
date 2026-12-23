@@ -41,7 +41,7 @@ internal static partial class Program
                 Thread.Sleep(30);
             }
             Save(window, Path.Combine(folder, $"{state} {args[1]}.png"));
-            Console.WriteLine($"{state} {args[1]}: {window.ClientSize.Width} x {window.ClientSize.Height} at {window.DeviceDpi} dpi");
+            Console.WriteLine($"{state} {args[1]}: {window.ClientSize.Width} x {window.ClientSize.Height} at {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}");
         }
     }
 
@@ -56,8 +56,19 @@ internal static partial class Program
             g.ReleaseHdc(target);
             if (!drawn) throw new InvalidOperationException("The window did not draw itself.");
         }
-        image.Save(path, ImageFormat.Png);
+        // Windows adds an invisible border for resizing. Only the visible part belongs in the picture.
+        Marshal.ThrowExceptionForHR(DwmGetWindowAttribute(window.Handle, 9, out var seen, Marshal.SizeOf<Edges>()));
+        var visible = Rectangle.FromLTRB(seen.Left - window.Left, seen.Top - window.Top, seen.Right - window.Left, seen.Bottom - window.Top);
+        visible.Intersect(new Rectangle(Point.Empty, image.Size));
+        using var cut = image.Clone(visible, image.PixelFormat);
+        cut.Save(path, ImageFormat.Png);
     }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Edges { public int Left, Top, Right, Bottom; }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmGetWindowAttribute(nint window, int attribute, out Edges value, int size);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]

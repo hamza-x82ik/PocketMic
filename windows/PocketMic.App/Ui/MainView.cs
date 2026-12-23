@@ -212,7 +212,7 @@ internal sealed class PathCard : Card
         _link.Show(muted ? NodeLook.Ready : flow, connected ? facts.Transport : "Wi-Fi and Bluetooth",
             connected ? "Connected, encrypted" : "Listening for your phone", soundArrives: live, soundLeaves: live);
         _cable.Show(flow, facts.Output, "Sound output, a separate virtual cable", soundArrives: live);
-        _app.Show(NodeLook.Off, "Your call app", "Set its microphone to CABLE Output. PocketMic can\u2019t check it.", last: true);
+        _app.Show(NodeLook.Off, "Your call app", "Set its microphone to CABLE Output. PocketMic can\u2019t check it.", last: true, strong: "CABLE Output");
         _phone.ShowButton(!connected);
         PerformLayout();
         Invalidate(true);
@@ -238,7 +238,7 @@ internal sealed class PathCard : Card
 internal sealed class PathRow : Block
 {
     private NodeLook _look;
-    private string _name = "", _detail = "";
+    private string _name = "", _detail = "", _strong = "";
     private bool _first, _last, _soundArrives, _soundLeaves;
     private Glyph _icon;
     private MicButton? _button;
@@ -260,9 +260,10 @@ internal sealed class PathRow : Block
         if (_button is not null) _button.Visible = shown;
     }
 
-    public void Show(NodeLook look, string name, string detail, bool soundArrives = false, bool soundLeaves = false, bool first = false, bool last = false)
+    public void Show(NodeLook look, string name, string detail, bool soundArrives = false, bool soundLeaves = false, bool first = false, bool last = false,
+        string strong = "")
     {
-        (_look, _name, _detail) = (look, name, detail);
+        (_look, _name, _detail, _strong) = (look, name, detail, strong);
         (_soundArrives, _soundLeaves, _first, _last) = (soundArrives, soundLeaves, first, last);
         AccessibleName = $"{name}, {detail}";
     }
@@ -313,7 +314,27 @@ internal sealed class PathRow : Block
         int nameHeight = this.TextHeight(_name, TextSize.Body, true, width);
         int y = (Height - nameHeight - this.TextHeight(_detail, TextSize.Supporting, false, width)) / 2;
         TextRenderer.DrawText(g, _name, this.Font(TextSize.Body, true), new Rectangle(x, y, width, Height), Colors.Text, Scaling.Wrapped);
-        TextRenderer.DrawText(g, _detail, this.Font(TextSize.Supporting), new Rectangle(x, y + nameHeight, width, Height), Colors.Secondary, Scaling.Wrapped);
+        DrawDetail(g, new Rectangle(x, y + nameHeight, width, Height));
+    }
+
+    /// <summary>One part of the detail may be bold. If the text needs several lines, all of it stays regular.</summary>
+    private void DrawDetail(Graphics g, Rectangle area)
+    {
+        Font regular = this.Font(TextSize.Supporting), bold = this.Font(TextSize.Supporting, true);
+        int at = _strong.Length > 0 ? _detail.IndexOf(_strong, StringComparison.Ordinal) : -1;
+        if (at >= 0)
+        {
+            (string Text, Font Font)[] parts = [(_detail[..at], regular), (_strong, bold), (_detail[(at + _strong.Length)..], regular)];
+            int[] widths = [.. parts.Select(p => TextRenderer.MeasureText(g, p.Text, p.Font, Size.Empty, Scaling.Line).Width)];
+            if (widths.Sum() <= area.Width)
+            {
+                int x = area.X;
+                for (int i = 0; i < parts.Length; x += widths[i++])
+                    TextRenderer.DrawText(g, parts[i].Text, parts[i].Font, new Point(x, area.Y), Colors.Secondary, Scaling.Line);
+                return;
+            }
+        }
+        TextRenderer.DrawText(g, _detail, regular, area, Colors.Secondary, Scaling.Wrapped);
     }
 
     /// <summary>Half of the line to the next station. The other half belongs to the neighbour.</summary>

@@ -1,4 +1,3 @@
-using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
 namespace PocketMic.App.Ui;
@@ -34,7 +33,7 @@ internal abstract class Block : Control
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        Shapes.Smooth(e.Graphics);
         base.OnPaint(e);
     }
 }
@@ -45,7 +44,7 @@ internal abstract class Card : Block
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         e.Graphics.Clear(Colors.Background);
-        e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        Shapes.Smooth(e.Graphics);
         using var shape = Shapes.Rounded(new RectangleF(0, 0, Width, Height), this.Px(14));
         using var brush = new SolidBrush(Colors.Card);
         e.Graphics.FillPath(brush, shape);
@@ -68,6 +67,8 @@ internal sealed class MicButton : Button
         Text = text;
         Look = look;
         Behind = behind;
+        // With the standard style Windows draws its own dark buttons and ignores OnPaint.
+        FlatStyle = FlatStyle.Flat;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
     }
 
@@ -96,7 +97,7 @@ internal sealed class MicButton : Button
         var g = e.Graphics;
         Color behind = Behind(colors);
         g.Clear(behind);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Shapes.Smooth(g);
 
         var (back, text) = Look switch
         {
@@ -134,7 +135,7 @@ internal sealed class MicButton : Button
         if (Look != ButtonLook.Link) return;
         var size = TextRenderer.MeasureText(g, Text, font, Size.Empty, TextFormatFlags.NoPadding);
         using var under = new Pen(colors.Outline, Math.Max(1, this.Px(1)));
-        int y = (Height + size.Height) / 2 + this.Px(1);
+        int y = (Height + size.Height) / 2;
         g.DrawLine(under, (Width - size.Width) / 2, y, (Width + size.Width) / 2, y);
     }
 }
@@ -164,14 +165,14 @@ internal sealed partial class MicSlider : TrackBar
         var colors = Palette.Current;
         var g = e.Graphics;
         g.Clear(colors.Card);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
+        Shapes.Smooth(g);
 
         float middle = (thumb.Left + thumb.Right) / 2f, y = Height / 2f, thick = this.Px(6), knob = this.Px(15);
         var track = new RectangleF(this.Px(1), y - thick / 2, Width - this.Px(2), thick);
         using (var shape = Shapes.Rounded(track, thick / 2))
         {
             using var rest = new SolidBrush(colors.Raised);
-            using var edge = new Pen(colors.Outline);
+            using var edge = new Pen(Palette.Mix(colors.Raised, colors.Outline, 0.6));
             g.FillPath(rest, shape);
             g.DrawPath(edge, shape);
         }

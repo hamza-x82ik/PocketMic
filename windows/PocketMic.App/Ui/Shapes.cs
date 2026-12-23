@@ -6,6 +6,13 @@ internal enum Glyph { Phone, Wifi, Bluetooth, Cable, CallApp }
 
 internal static class Shapes
 {
+    /// <summary>Round shapes get smooth edges, and straight edges stay sharp because they end between two pixels.</summary>
+    public static void Smooth(Graphics g)
+    {
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+    }
+
     public static GraphicsPath Rounded(RectangleF area, float radius)
     {
         var path = new GraphicsPath();
