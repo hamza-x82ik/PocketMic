@@ -11,20 +11,22 @@ What the words mean:
 
 **Nothing has been physically verified yet.**
 
-An independent code review found 13 points. The corrections are on the branch
-`fix/codex-audit` and wait for a second review. `main` does not contain them yet.
+An independent code review found 13 points. A second review checked the corrections
+and found one more privacy fault: Mute was ignored while the phone was still starting.
+That is corrected too. Everything is on the branch `fix/codex-audit` and waits for the
+next review. `main` does not contain it yet.
 
-Results from GitHub Actions on 23 December 2026 for commit `b77f19c`.
-Later commits on the branch change only one phone test and documents:
+Results from GitHub Actions on 23 December 2026 for commit `a970bf5`.
+Later commits on the branch change only documents:
 
 | What | Result |
 |---|---|
-| Windows tests | 117 of 117 pass |
-| Phone core tests | 47 of 47 pass |
+| Windows tests | 118 of 118 pass |
+| Phone core tests | 55 of 55 pass |
 | End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound) |
-| Rules that judge sound and certification | 16 of 16 and 16 of 16 pass |
+| Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |
 | Android app | Compiles, lint passes, debug APK built |
-| App on an Android 13 emulator | 9 of 9 tests pass: pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute, reconnection, quick restarts (simulated laptop) |
+| App on an Android 13 emulator | 21 of 21 tests pass: pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
 | Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
 | Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls on a GitHub machine. Microsoft's certification kit: warning, verdict REVIEW, see docs/STORE.md. **Nothing submitted** |
 | Known flaws in libraries | None found in the NuGet and OSV databases |
@@ -90,7 +92,7 @@ programs are tested only on GitHub's machines for now.
 
 ## Next exact action
 
-First the corrections on `fix/codex-audit` get their second review. Then the owner
+First the corrections on `fix/codex-audit` get their next review. Then the owner
 chooses how to run the receiver for the first time: on another PC without Smart App
 Control, or through a private Store release (docs/STORE.md), which needs a new name.
 Then follow docs/PHYSICAL_TESTING.md from part 1.
