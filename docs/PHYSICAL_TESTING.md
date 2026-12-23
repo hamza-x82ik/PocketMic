@@ -41,7 +41,8 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 4. Restart the PC.
 5. Click the speaker symbol in the taskbar and select your normal speakers or
    headphones again. Windows sometimes switches to the cable by itself.
-6. Start PocketMic. Under "Send the phone's sound to" it should show **CABLE Input**.
+6. Start PocketMic. Under "Send the phone's sound to" it should show **CABLE Input**,
+   and the title says "Step 2 of 2". *Pair phone* stays grey until an output exists.
 7. Click **Test microphone path**. **Pass:** the message begins with "Passed".
 
 ## Part 3: Install the phone app (5 minutes)
@@ -66,7 +67,8 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 7. Open the Windows app **Sound Recorder**, select **CABLE Output** as the
    microphone, and record 30 seconds of speech. Listen with headphones.
    **Pass:** you understand every word, without crackling or gaps.
-8. Tap **Mute**, record 5 seconds, tap **Unmute**. **Pass:** silence, then sound.
+8. Tap **Mute**, record 5 seconds, tap **Unmute**. **Pass:** silence, then sound,
+   and no old word after unmuting.
 9. In Discord, Zoom or another voice app, select **CABLE Output** as the microphone.
    Test it with the app's own microphone test.
 
@@ -80,6 +82,7 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 | 5.4 | Have someone call you, then hang up | "Interrupted" during the call, live again afterwards |
 | 5.5 | Quit PocketMic on the PC (tray icon, right-click, Quit), start it again within 30 seconds | Live again without pairing |
 | 5.6 | Unplug the internet cable of the router, but leave the router on | Everything still works |
+| 5.7 | While live, click **Forget phone** on the PC, then restart PocketMic and tap Start | Silent at once. The phone is refused until you pair again |
 
 If 5.1 fails on a Samsung phone: Settings, Apps, PocketMic, Battery,
 **Unrestricted**, then try again and write down both results.
@@ -128,6 +131,7 @@ PocketMic build (date or commit): ____________
 | 5.4 Phone call | | | |
 | 5.5 PC app restarted | | | |
 | 5.6 No internet | | | |
+| 5.7 Forget phone | | | |
 | 6 Next day, day 1 / 2 / 3 | | | |
 | 7 Bluetooth | | | |
 

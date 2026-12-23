@@ -1,6 +1,6 @@
 # Privacy policy
 
-Valid from 22 December 2026 for the PocketMic apps for Android and Windows.
+Valid from 23 December 2026 for the PocketMic apps for Android and Windows.
 
 **PocketMic collects no data. The developer receives nothing.** There is no
 account, no advertising, no analytics and no server.
@@ -12,6 +12,7 @@ account, no advertising, no analytics and no server.
 | Pairing keys | Stored encrypted on the phone. The PC stores only a hash of the phone's key. |
 | PC name and network address | Stored on the phone so that it finds your PC again. |
 | Camera | Used only while you scan the QR code. No picture is saved. |
+| Name of the chosen sound device, volume | Stored on your PC as settings. |
 | Diagnostics | Shown on your PC. They leave it only if you copy them somewhere. |
 
 The Windows button **Test microphone path** plays a tone into the chosen device,

@@ -1,7 +1,8 @@
 # Risk review
 
-Reviewed on 22 December 2026 by reading the code and running the automated tests.
-This is a self-review, not an independent security audit.
+Self-review on 22 December 2026. An independent review by another AI tool followed,
+and its findings were corrected on 23 December 2026. The corrections have not been
+reviewed independently yet. This is not a professional security audit.
 
 ## Fixed in this review
 
@@ -10,8 +11,14 @@ This is a self-review, not an independent security audit.
   the disk first. A short lock, for example by a virus scanner, no longer fails the
   save (tested).
 - **No sound after a very quick reconnect.** Two connections reporting at the same
-  moment could leave the output switched off. The order is now protected. This race
-  was found by reading and has no test of its own.
+  moment could leave the output switched off. The later review
+  found a second race of this kind. One class now owns the device, and both orders
+  are tested.
+- **Forget phone.** It could fail when the file was in use, and a phone that was just
+  connecting could still get in. Both are fixed and tested.
+- **Old speech after mute.** Up to some hundredths of a second could still be heard.
+  The next block is now silent (tested without a real sound device).
+- **The phone's 60-second limit.** Slow attempts could extend it. It is now absolute.
 
 ## Security
 

@@ -112,6 +112,7 @@ class SessionDeadlineTest {
             Thread.sleep(200)
             assertEquals("$states", accepted, states.any { it is SessionState.Live })
             s.stop()
+            stoppedWithin(1000)                            // its last report must not reach the next round
         }
     }
 

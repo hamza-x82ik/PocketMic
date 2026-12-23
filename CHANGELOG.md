@@ -17,8 +17,27 @@ This project follows [Semantic Versioning](https://semver.org/).
   submitted.
 - Guides: testing on real devices, Store preparation, privacy policy, risk review.
 
+### Changed
+
+- The PC window explains the setup in order: first the sound output, then the phone.
+  It notices a new sound device by itself.
+- A chosen sound device that is missing is never replaced by another one. The console
+  program follows the same rules.
+- The window and the console program can no longer run at the same time.
+- The phone app says when its notification, and with it the Stop button, is hidden.
+- Automatic tests judge every 50 ms of the sound and every required certification check.
+
 ### Fixed
 
+- The phone releases the microphone 60 seconds after losing the link, even if an
+  attempt is still running. Stop works at once at any moment.
+- Turning the phone during pairing no longer interrupts it.
+- An old connection can no longer silence or stop a newer one.
+- *Test microphone path* can no longer mix its tone into a call or switch the sound off.
+- *Forget phone* also stops a phone that is just connecting, survives a restart if the
+  file is locked, and reports when it could not be stored.
+- A failed save no longer changes the settings or the pairing in use.
+- Nothing of the old sound is heard after mute or unmute.
 - Pressing Start right after Stop could end the new session.
 - Settings and pairing now survive a power cut during saving.
 - The sound could stay off after a very quick reconnect.

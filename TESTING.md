@@ -7,6 +7,8 @@
 | Windows unit and server tests | `bash scripts/test-windows.sh` |
 | Phone core tests | `cd android` then `./gradlew :core:test` |
 | App on an Android emulator or phone (replaces the stored pairing) | `./gradlew :app:connectedDebugAndroidTest` |
+| Rules that judge the sound of the end-to-end test | `node --test tests/e2e/checks.test.mjs` |
+| Rules that judge Microsoft's certification report | `./tests/certification/run.ps1` in PowerShell |
 | Both together, over real TCP and TLS | `node tests/e2e/run.mjs` after building `pocketmic-cli` and `:sender-cli:installDist` |
 
 With the project-local tools, run `. scripts/env.sh` first (Git Bash). All
@@ -16,6 +18,12 @@ The emulator tests run the real app on Android 13 against a simulated laptop.
 They cover the Android Keystore, Android's TLS, the microphone service with the
 screen off, mute, reconnection and quick restarts. The emulator's microphone and
 network are not real ones.
+
+The end-to-end test judges every 50 ms of the tone: level, purity, gaps, silence
+while muted and recovery after a fault. The limits are in `tests/e2e/checks.mjs`.
+The receiver tests hold two connections at chosen places, so that they meet in the
+wrong order every time. The Store job fails if the certification report is missing,
+incomplete or contains a failed required check.
 
 The end-to-end test replaces two things: a tone instead of the microphone and a
 measuring sink instead of the sound card. It proves nothing about real Wi-Fi,
@@ -34,7 +42,8 @@ Write down date, versions, phone, PC and result. Use headphones on the PC.
 - [ ] Pair with the QR code
 - [ ] Record 30 seconds from CABLE Output in Sound Recorder and understand every word
 - [ ] Repeat with the router's internet cable unplugged
-- [ ] Mute and unmute: silence begins at once
+- [ ] Mute and unmute: silence begins at once, no old word after unmuting
+- [ ] Start the phone during **Test microphone path**: the test stops, the phone is heard
 - [ ] Use it in one real voice app
 
 ### Reliability
@@ -48,6 +57,7 @@ Write down date, versions, phone, PC and result. Use headphones on the PC.
 | Wi-Fi off for 10 seconds | Back within 15 seconds, no old speech, mute state kept | |
 | Stop while reconnecting | No further attempts, microphone icon gone | |
 | Wrong code, second phone | Refused with a clear message | |
+| *Forget phone* while live | Silent at once, still refused after restarting PocketMic | |
 | Remove or disable CABLE Input | Visible error, nothing on the speakers | |
 | Refuse the microphone permission | Clear message, can be repeated | |
 | Phone call during use | "Interrupted", continues afterwards | |

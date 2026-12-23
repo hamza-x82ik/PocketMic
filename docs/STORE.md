@@ -70,12 +70,14 @@ Only the owner can do this, because it needs an identity check and agreeing to t
 
 - `packaging/msix`: manifest and icons.
 - `scripts/build-msix.ps1`: builds the unsigned package. It uploads nothing.
-- `scripts/test-msix.ps1`: installs, starts, checks and removes it on a GitHub
-  machine. Results are in [STATUS.md](../STATUS.md).
+- `scripts/test-msix.ps1`: installs, starts and removes it on a GitHub machine.
+  Results are in [STATUS.md](../STATUS.md).
+- `scripts/check-certification.ps1`: judges the report of Microsoft's kit. A missing
+  or incomplete report counts as *not checked*, never as a pass.
 - The texts below.
 
-Result of Microsoft's *Windows App Certification Kit* on 22 December 2026: overall
-**Warning**. All required checks pass except one warning. It says the program file
+Result of Microsoft's *Windows App Certification Kit* on 23 December 2026: overall
+**Warning**, our verdict **REVIEW**. All required checks pass except one warning. It says the program file
 does not declare support for different screen scales. The app sets this when it
 starts, which the kit probably does not see. One optional check fails, because
 parts of the .NET runtime and its start file are able to start other programs.

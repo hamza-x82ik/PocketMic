@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 22 December 2026, version 0.1.0 (unreleased).
+Last updated: 23 December 2026, version 0.1.0 (unreleased).
 
 What the words mean:
 
@@ -11,17 +11,22 @@ What the words mean:
 
 **Nothing has been physically verified yet.**
 
-Results from GitHub Actions on 22 December 2026:
+An independent code review found 13 points. The corrections are on the branch
+`fix/codex-audit` and wait for a second review. `main` does not contain them yet.
+
+Results from GitHub Actions on 23 December 2026 for commit `b77f19c`.
+Later commits on the branch change only one phone test and documents:
 
 | What | Result |
 |---|---|
-| Windows tests | 61 of 61 pass |
-| Phone core tests | 26 of 26 pass |
-| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass (simulated sound) |
+| Windows tests | 117 of 117 pass |
+| Phone core tests | 47 of 47 pass |
+| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound) |
+| Rules that judge sound and certification | 16 of 16 and 16 of 16 pass |
 | Android app | Compiles, lint passes, debug APK built |
-| App on an Android 13 emulator | All tests pass: pairing, TLS, encrypted storage, microphone, screen off, mute, reconnection, quick restarts (simulated laptop) |
+| App on an Android 13 emulator | 9 of 9 tests pass: pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute, reconnection, quick restarts (simulated laptop) |
 | Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
-| Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls on a GitHub machine. Microsoft's certification kit: warning, see docs/STORE.md. **Nothing submitted** |
+| Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls on a GitHub machine. Microsoft's certification kit: warning, verdict REVIEW, see docs/STORE.md. **Nothing submitted** |
 | Known flaws in libraries | None found in the NuGet and OSV databases |
 
 The tag `checkpoint-2026-12-22` marks the first version that passed every automated
@@ -45,7 +50,7 @@ programs are tested only on GitHub's machines for now.
 - [x] Jitter buffer, resampler, drift correction, gain, limiter: auto-tested, simulated
 - [x] Device list and choice, never silently the speakers: compiled
 - [x] WASAPI output with recovery: compiled
-- [x] Self-test with a synthetic tone: compiled
+- [x] Self-test with a synthetic tone: its rules are auto-tested with a pretend device, the Windows part is compiled
 - [ ] Tone recorded from CABLE Output: pending
 
 ## Phase 2: Android app
@@ -85,6 +90,7 @@ programs are tested only on GitHub's machines for now.
 
 ## Next exact action
 
-The owner chooses how to run the receiver for the first time: on another PC without
-Smart App Control, or through a private Store release (docs/STORE.md), which needs a
-new name. Then follow docs/PHYSICAL_TESTING.md from part 1.
+First the corrections on `fix/codex-audit` get their second review. Then the owner
+chooses how to run the receiver for the first time: on another PC without Smart App
+Control, or through a private Store release (docs/STORE.md), which needs a new name.
+Then follow docs/PHYSICAL_TESTING.md from part 1.
