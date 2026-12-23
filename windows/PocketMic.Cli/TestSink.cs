@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text.Json;
 using PocketMic.Core.Audio;
@@ -7,21 +8,25 @@ namespace PocketMic.Cli;
 
 /// <summary>
 /// Stands in for a sound card in automated tests. It pulls audio at the normal
-/// speed and measures how much of it is the 1 kHz test tone.
+/// speed and measures every 50 ms how much of it is the 1 kHz test tone. It
+/// only measures. tests/e2e/checks.mjs decides whether the result is good.
 /// </summary>
 internal sealed class TestSink : IDisposable
 {
-    private const int Rate = 48000, Block = 480;
+    private const int Rate = 48000, Callback = 480, Block = 2400, BlocksPerRow = 20;
+
+    private sealed record Measured(float[] Samples, long At, double Ppm, double LateMs, ReceiverState State, SessionInfo? Session);
+
     private readonly PlaybackPipeline _pipeline;
+    private readonly ReceiverServer _server;
     private readonly Thread _thread;
-    private readonly Lock _lock = new();
-    private readonly float[] _second = new float[Rate];
-    private int _position;
+    private readonly ConcurrentQueue<Measured> _finished = new();
+    private int _rows;
     private volatile bool _stop;
 
-    public TestSink(PlaybackPipeline pipeline)
+    public TestSink(PlaybackPipeline pipeline, ReceiverServer server)
     {
-        _pipeline = pipeline;
+        (_pipeline, _server) = (pipeline, server);
         pipeline.SetOutputRate(Rate);
         _thread = new Thread(Run) { IsBackground = true, Priority = ThreadPriority.Highest };
         _thread.Start();
@@ -30,50 +35,64 @@ internal sealed class TestSink : IDisposable
     private void Run()
     {
         var block = new float[Block];
+        int filled = 0;
+        double late = 0;
         var clock = Stopwatch.StartNew();
-        for (long blocks = 0; !_stop;)
+        for (long callbacks = 0; !_stop;)
         {
-            if (clock.Elapsed.TotalSeconds * Rate / Block < blocks) { Thread.Sleep(1); continue; }
-            _pipeline.Read(block);
-            blocks++;
-            lock (_lock)
-            {
-                block.CopyTo(_second, _position);
-                _position = (_position + Block) % Rate;
-            }
+            double wait = (double)callbacks * Callback / Rate - clock.Elapsed.TotalSeconds;
+            if (wait > 0) { Thread.Sleep(1); continue; }
+            late = Math.Max(late, -wait * 1000);
+            _pipeline.Read(block.AsSpan(filled, Callback));
+            callbacks++;
+            if ((filled += Callback) < Block) continue;
+            _finished.Enqueue(new Measured(block, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _pipeline.CorrectionPpm, late,
+                _server.State, _server.CurrentSession));
+            (block, filled, late) = (new float[Block], 0, 0);
         }
     }
 
-    /// <summary>One line of JSON about the last second.</summary>
-    public string Report(SessionInfo s, double time)
+    /// <summary>One line of JSON for each complete second. No second is ever left out.</summary>
+    public IEnumerable<string> TakeReports()
     {
-        var copy = new float[Rate];
-        lock (_lock)
+        while (_finished.Count >= BlocksPerRow)
         {
-            // Put the ring in time order, or the seam would look like distortion.
-            _second.AsSpan(_position).CopyTo(copy);
-            _second.AsSpan(0, _position).CopyTo(copy.AsSpan(Rate - _position));
+            var blocks = new Measured[BlocksPerRow];
+            for (int i = 0; i < blocks.Length; i++) _finished.TryDequeue(out blocks[i]!);
+            // The state belongs to the end of this second, not to the later moment of printing.
+            var (state, s) = (blocks[^1].State, blocks[^1].Session);
+            yield return "STATS " + JsonSerializer.Serialize(new
+            {
+                n = _rows++,
+                state = state.ToString(),
+                frames = s?.Frames ?? 0,
+                missing = s?.MissingFrames ?? 0,
+                depthMs = Math.Round(s?.Buffer.DepthMs ?? 0, 1),
+                targetMs = Math.Round(s?.Buffer.TargetMs ?? 0, 1),
+                underflows = s?.Buffer.Underflows ?? 0,
+                droppedSamples = s?.Buffer.DroppedSamples ?? 0,
+                rttMs = Math.Round(s?.RoundTripMs ?? 0, 2),
+                ppm = Math.Round(blocks[^1].Ppm),
+                lateMs = Math.Round(blocks.Max(b => b.LateMs), 1),     // how punctual this test program was
+                memoryMb = Environment.WorkingSet / (1024 * 1024),
+                blocks = blocks.Select(Describe),
+            });
         }
+    }
+
+    private static object Describe(Measured m)
+    {
         // The clock correction changes the pitch slightly. The tone must be exactly there.
-        double correction = _pipeline.CorrectionPpm, tone = 1000 * (1 + correction / 1e6);
+        double tone = 1000 * (1 + m.Ppm / 1e6);
         float peak = 0;
-        foreach (float v in copy) peak = Math.Max(peak, Math.Abs(v));
-        return "STATS " + JsonSerializer.Serialize(new
+        foreach (float v in m.Samples) peak = Math.Max(peak, Math.Abs(v));
+        return new
         {
-            t = Math.Round(time, 1),
-            toneDb = Math.Round(AudioLevel.ToDb((float)ToneAnalyzer.Level(copy.AsSpan(Rate - Rate / 20), tone, Rate)), 1),
+            at = m.At,
+            toneDb = Math.Round(AudioLevel.ToDb((float)ToneAnalyzer.Level(m.Samples, tone, Rate)), 2),
             peakDb = Math.Round(AudioLevel.ToDb(peak), 1),
-            purity = Math.Round(ToneAnalyzer.WorstPurity(copy, tone, Rate), 4),
-            frames = s.Frames,
-            missing = s.MissingFrames,
-            depthMs = Math.Round(s.Buffer.DepthMs, 1),
-            targetMs = Math.Round(s.Buffer.TargetMs, 1),
-            underflows = s.Buffer.Underflows,
-            droppedSamples = s.Buffer.DroppedSamples,
-            rttMs = Math.Round(s.RoundTripMs, 2),
-            ppm = Math.Round(correction),
-            memoryMb = Environment.WorkingSet / (1024 * 1024),
-        });
+            purity = Math.Round(ToneAnalyzer.Purity(m.Samples, tone, Rate), 4),
+        };
     }
 
     public void Dispose()

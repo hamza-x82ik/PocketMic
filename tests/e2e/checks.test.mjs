@@ -1,0 +1,156 @@
+// Tests of the rules in checks.mjs. Run them with: node --test tests/e2e/checks.test.mjs
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { CheckFailed, checkMute, checkRecovery, checkStream } from "./checks.mjs";
+
+const live = 100_000, end = live + 30_000;
+const mute = live + 8000, unmute = live + 16_000;
+
+/** 30 seconds as the test sink would report them. `silent` says when the phone sent nothing. */
+function rows(silent = () => false) {
+  return Array.from({ length: 30 }, (_, n) => ({
+    n, state: "Live", missing: 0, underflows: 0, droppedSamples: 0, depthMs: 40, ppm: 100,
+    blocks: Array.from({ length: 20 }, (_, i) => {
+      const at = live + n * 1000 + (i + 1) * 50;
+      return silent(at) ? { at, toneDb: -100, peakDb: -100, purity: 0 } : { at, toneDb: -20, peakDb: -20, purity: 1 };
+    }),
+  }));
+}
+const mutedRows = () => {
+  const result = rows((at) => at > mute && at <= unmute);
+  for (const r of result) if (r.n >= 8 && r.n < 16) r.state = "Muted";
+  return result;
+};
+const silence = (row) => row.blocks.forEach((b) => Object.assign(b, { toneDb: -100, peakDb: -100, purity: 0 }));
+
+const stream = (r) => checkStream(r, { live, end, seconds: 30 });
+const muting = (r) => checkMute(r, { live, mute, unmute, end });
+const recovery = (r) => checkRecovery(r, { back: live + 15_000, end });
+const rejects = (rule, r, reason) => assert.throws(() => rule(r), (e) => e instanceof CheckFailed && reason.test(e.message));
+
+test("clean streams pass", () => {
+  assert.equal(stream(rows()).badMs, 0);
+  muting(mutedRows());
+  recovery(rows((at) => at > live + 5000 && at <= live + 15_000));
+});
+
+test("one short pause of the build machine passes", () => {
+  const r = rows();
+  Object.assign(r[7].blocks[3], { purity: 0.4 });
+  for (const later of r.slice(7)) { later.underflows = 1; later.droppedSamples = 480; }
+  assert.equal(stream(r).badMs, 50);
+});
+
+test("trouble while everything starts is not judged, except lost frames", () => {
+  const r = rows();
+  silence(r[0]);
+  for (const x of r) { x.underflows = 3; x.missing = 10; }
+  stream(r);
+  for (const x of r) x.missing = 11;
+  rejects(stream, r, /11 frames missing at the start/);
+});
+
+test("two silent seconds are rejected", () => {
+  const r = rows();
+  silence(r[6]); silence(r[7]);
+  rejects(stream, r, /stream: disturbed for 2000 ms without a break/);
+});
+
+test("many short gaps are rejected", () => {
+  const r = rows();
+  for (const x of [5, 6, 7]) for (const i of [2, 6, 10, 14]) r[x].blocks[i].purity = 0.5;
+  rejects(stream, r, /disturbed for 600 ms in total/);
+});
+
+test("three slightly disturbed seconds are rejected", () => {
+  const r = rows();
+  for (const x of [5, 9, 13]) r[x].blocks[2].purity = 0.98;
+  rejects(stream, r, /3 seconds were disturbed/);
+});
+
+test("silence at the very end is rejected", () => {
+  const r = rows();
+  silence(r[28]); silence(r[29]);
+  rejects(stream, r, /disturbed for 2000 ms/);
+  rejects(recovery, r, /after the recovery: disturbed for 2000 ms/);
+});
+
+test("silence after the phone stopped sending is not judged", () => {
+  const r = rows();
+  r.push({ ...structuredClone(r[29]), n: 30, state: "Waiting" });
+  r[30].blocks.forEach((b) => { b.at += 1000; });
+  silence(r[30]);
+  stream(r);
+});
+
+test("a recovery that is 40 dB too quiet is rejected, although it is a pure tone", () => {
+  const r = rows();
+  for (const x of r) for (const b of x.blocks) { b.toneDb = -60; b.peakDb = -60; }
+  rejects(recovery, r, /tone -60 dB/);
+  rejects(stream, r, /tone -60 dB/);
+});
+
+test("the first complete blocks after a recovery are judged", () => {
+  const r = rows();
+  for (let i = 0; i < 6; i++) Object.assign(r[16].blocks[i], { toneDb: -100, peakDb: -100, purity: 0 });
+  rejects(recovery, r, /disturbed for 300 ms without a break/);
+});
+
+test("a sound in the second after the mute is rejected", () => {
+  const r = mutedRows();
+  r[9].blocks[0].peakDb = -5;
+  rejects(muting, r, /while muted: sound leaked in 1 blocks/);
+});
+
+test("both edges of the mute are judged", () => {
+  let r = mutedRows();
+  r[8].blocks[6].peakDb = -60;                      // 300 to 350 ms after the mute
+  rejects(muting, r, /while muted/);
+  r = mutedRows();
+  r[15].blocks[19].peakDb = -60;                    // the last 50 ms before the unmute
+  rejects(muting, r, /while muted/);
+  r = mutedRows();
+  for (let i = 5; i < 12; i++) Object.assign(r[16].blocks[i], { toneDb: -100, peakDb: -100, purity: 0 });
+  rejects(muting, r, /after the unmute/);
+  r = mutedRows();
+  silence(r[7]);
+  rejects(muting, r, /before the mute/);
+});
+
+test("a stream that ended early is rejected", () => {
+  assert.throws(() => checkStream(rows(), { live, end: live + 20_000, seconds: 30 }), /only 18000 ms to judge/);
+  rejects(stream, rows().slice(0, 25), /only \d+ of 556 blocks/);
+});
+
+test("missing measurements are rejected", () => {
+  let r = rows();
+  r.splice(12, 1);
+  rejects(stream, r, /rows are missing between 11 and 13/);
+  r = rows();
+  r[12].blocks.pop();
+  rejects(stream, r, /row 12 has 19 of 20 blocks/);
+});
+
+test("a buffer that keeps running dry or dropping sound is rejected, even with a perfect tone", () => {
+  let r = rows();
+  r.forEach((x) => { x.underflows = x.n; });
+  rejects(stream, r, /ran dry in 27 seconds/);
+  r = rows();
+  r.forEach((x) => { x.droppedSamples = x.n * 480; });
+  rejects(stream, r, /thrown away in 27 seconds/);
+});
+
+test("lost frames, a deep buffer, a wrong pitch and a lost session are rejected", () => {
+  let r = rows();
+  r.slice(12).forEach((x) => { x.missing = 1; });
+  rejects(stream, r, /1 frames missing after the start/);
+  r = rows();
+  r[12].depthMs = 101;
+  rejects(stream, r, /held 101 ms/);
+  r = rows();
+  r[12].ppm = -3001;
+  rejects(stream, r, /-3001 ppm/);
+  r = rows();
+  r[12].state = "Waiting";
+  rejects(stream, r, /reported Waiting in second 12/);
+});

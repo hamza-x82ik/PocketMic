@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text;
 using PocketMic.Cli;
 using PocketMic.Core.Audio;
@@ -92,7 +91,7 @@ async Task<int> RunReceiver()
     var settings = host.Settings;
     if (float.TryParse(Option("--gain"), out float gain)) settings = settings with { GainDb = gain };
 
-    using var sink = testSink ? new TestSink(host.Pipeline) : null;
+    using var sink = testSink ? new TestSink(host.Pipeline, host.Server) : null;
     if (testSink)
     {
         host.Server.OutputProblem = () => null;
@@ -128,17 +127,19 @@ async Task<int> RunReceiver()
     }
     Console.WriteLine("Press Ctrl+C to stop.");
 
-    var clock = Stopwatch.StartNew();
     try
     {
         while (true)
         {
-            await Task.Delay(1000, stop.Token);
+            await Task.Delay(sink is null ? 1000 : 100, stop.Token);
+            if (sink is not null)
+            {
+                foreach (string line in sink.TakeReports()) Console.WriteLine(line);
+                continue;
+            }
             if (host.Server.CurrentSession is not { } s) continue;
             var level = host.Pipeline.TakeLevel();
-            Console.WriteLine(sink is not null
-                ? sink.Report(s, clock.Elapsed.TotalSeconds)
-                : $"{host.Server.State,-6} {AudioLevel.ToDb(level.Peak),6:F1} dB{(level.Clipped ? " CLIP" : "")}  buffer {s.Buffer.DepthMs:F0}/{s.Buffer.TargetMs:F0} ms  "
+            Console.WriteLine($"{host.Server.State,-6} {AudioLevel.ToDb(level.Peak),6:F1} dB{(level.Clipped ? " CLIP" : "")}  buffer {s.Buffer.DepthMs:F0}/{s.Buffer.TargetMs:F0} ms  "
                   + $"round trip {s.RoundTripMs:F1} ms  gaps {s.MissingFrames}  underflows {s.Buffer.Underflows}  clock {host.Pipeline.CorrectionPpm:F0} ppm");
         }
     }

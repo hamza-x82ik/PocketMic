@@ -109,6 +109,8 @@ jobs:
           distribution: microsoft
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      - name: Test the rules that judge the sound
+        run: node --test tests/e2e/checks.test.mjs
       - name: Build both sides
         shell: bash
         run: |

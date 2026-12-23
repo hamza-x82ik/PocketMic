@@ -7,6 +7,7 @@ import net from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkMute, checkRecovery, checkStream } from "./checks.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const receiverExe = path.join(root, "windows/PocketMic.Cli/bin/Release/net10.0-windows10.0.19041.0/pocketmic-cli.exe");
@@ -64,7 +65,7 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
     receiver = startReceiver();                   // a new process that only has the saved files
     return Date.now();
   };
-  let sender, proxy;
+  let sender, proxy, rows = [];
   try {
     let uri = (await waitFor(receiver, /^TEST-PAIR /)).text.slice(10);
     if (link) { proxy = relay(port + 1000, port); uri = uri.replace(`p=${port}`, `p=${port + 1000}`); }
@@ -72,14 +73,20 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
     const live = (await waitFor(sender, /STATE Live/)).time;
     const events = await during(proxy, restartReceiver) ?? {};
     const code = await sender.exited;
-    const stats = receiver.lines.filter((l) => l.text.startsWith("STATS ")).map((l) => ({ at: l.time, ...JSON.parse(l.text.slice(6)) }));
+    await sleep(1500);                            // the receiver reports the last second when it is complete
+    rows = receiver.lines.filter((l) => l.text.startsWith("STATS ")).map((l) => JSON.parse(l.text.slice(6)));
     check(code === 0, `sender exit ${code}: ${sender.lines.map((l) => l.text).join(" | ")}`);
-    check(stats.length > 5, "no statistics from the receiver");
-    const summary = verify({ name, stats, live, events, sender, receiver });
-    console.log(`PASS  ${name}: ${summary}`);
+    for (const { text } of sender.lines) {
+      const event = /^EVENT (\w+) (\d+)$/.exec(text);
+      if (event) events[event[1]] = Number(event[2]);
+    }
+    check(events.end, "the phone program did not report its end");
+    const summary = verify({ rows, events: { live, seconds, ...events }, sender });
+    console.log(`PASS  ${name}: ${summary}\n      ${timing(rows, sender)}`);
     return true;
   } catch (e) {
-    console.log(`FAIL  ${name}: ${e.message}`);
+    console.log(`FAIL  ${name}: ${e.message}\n      ${sender ? timing(rows, sender) : ""}`);
+    for (const { blocks, ...row } of rows) console.log(`      ${JSON.stringify(row)} tone ${blocks.map((b) => b.toneDb).join(" ")} purity ${Math.min(...blocks.map((b) => b.purity))}`);
     return false;
   } finally {
     sender?.child.kill();
@@ -90,54 +97,33 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
   }
 }
 
-/** After a recovery, at most one of four seconds near the end may be disturbed. See cleanTone. */
-function cleanAtEnd(stats, message) {
-  const end = stats.slice(-6, -2);
-  const values = end.map((s) => `${s.purity}/${s.depthMs}ms`).join(" ");
-  check(end.length === 4 && end.filter((s) => s.purity < 0.99).length <= 1, `${message}: ${values}`);
-  check(end.every((s) => s.depthMs <= 100), `the buffer exceeded 100 ms: ${values}`);
+/** How punctual the test programs were. Only information: it never excuses a bad signal. */
+function timing(rows, sender) {
+  const sent = sender.lines.find((l) => l.text.startsWith("SENT "))?.text ?? "no SENT line";
+  return `sink late by ms ${rows.map((r) => r.lateMs).join(" ")} | ${sent}`;
 }
 
-function cleanTone({ stats, name }) {
-  const steady = stats.slice(3, -2);
-  const last = steady.at(-1);
-  // A shared build machine can pause for a moment, so a single disturbed second is tolerated.
-  console.log(`  ${name}: depth ms ${steady.map((s) => s.depthMs).join(" ")}`);
-  console.log(`  ${name}: correction ppm ${steady.map((s) => s.ppm).join(" ")}`);
-  const bad = steady.filter((s) => s.purity < 0.99 || Math.abs(s.toneDb + 20) > 0.5).length;
-  check(bad <= 2, `${bad} of ${steady.length} seconds were not a clean tone: ${JSON.stringify(steady.slice(0, 6))}`);
-  // Five Java programs start at the same moment, so a few frames may be lost at the very start.
-  const atStart = steady[0].missing, later = last.missing - atStart;
-  check(atStart <= 10, `${atStart} frames missing at the start`);
-  check(later === 0, `${later} frames missing after the start: ${steady.map((s) => s.missing).join(" ")}`);
-  check(steady.every((s) => s.depthMs <= 100), "the buffer exceeded 100 ms");
-  return `${steady.length} s, ${bad} disturbed, ${last.underflows} underflows, ${atStart} frames lost at the start, buffer ${last.depthMs} ms, round trip ${last.rttMs} ms`;
-}
+const describe = (m) => `${m.seconds} s judged, ${m.badMs} ms disturbed, ${m.underflows} underflows, ${m.missingAtStart} frames lost at the start, `
+  + `buffer ${m.last.depthMs} ms, round trip ${m.last.rttMs} ms`;
 
 const results = await Promise.all([
-  scenario("48 kHz stream", 18765, { verify: cleanTone }),
-  scenario("44.1 kHz stream", 18766, { rate: 44100, verify: cleanTone }),
-  scenario("16 kHz stream (Bluetooth quality)", 18767, { rate: 16000, verify: cleanTone }),
+  scenario("48 kHz stream", 18765, { verify: ({ rows, events }) => describe(checkStream(rows, events)) }),
+  scenario("44.1 kHz stream", 18766, { rate: 44100, verify: ({ rows, events }) => describe(checkStream(rows, events)) }),
+  scenario("16 kHz stream (Bluetooth quality)", 18767, { rate: 16000, verify: ({ rows, events }) => describe(checkStream(rows, events)) }),
   scenario("mute and unmute", 18768, {
     extra: ["--mute-at", "8", "--unmute-at", "16"],
-    verify: ({ stats }) => {
-      const first = stats[0].t;
-      const muted = stats.filter((s) => s.t - first > 10 && s.t - first < 13);
-      check(muted.length > 0 && muted.every((s) => s.peakDb < -90), "sound leaked while muted");
-      cleanAtEnd(stats, "the tone did not come back after unmuting");
-      return "silent while muted, clean afterwards";
-    },
+    verify: ({ rows, events }) => `silent while muted, afterwards ${describe(checkMute(rows, events))}`,
   }),
   scenario("receiver restarts, pairing is remembered", 18770, {
     during: async (_, restart) => {
       await sleep(8000);
       return { restarted: await restart(3000) };
     },
-    verify: ({ events, sender, stats }) => {
+    verify: ({ rows, events, sender }) => {
       const back = sender.lines.find((l) => l.time > events.restarted && /STATE Live/.test(l.text));
       check(back, `no recovery: ${sender.lines.map((l) => l.text).join(" | ")}`);
-      cleanAtEnd(stats, "the stream is not clean after the restart");
-      return `live again ${((back.time - events.restarted) / 1000).toFixed(1)} s after the restart, without pairing`;
+      const after = checkRecovery(rows, { back: back.time, end: events.end });
+      return `live again ${((back.time - events.restarted) / 1000).toFixed(1)} s after the restart, without pairing. Then ${describe(after)}`;
     },
   }),
   scenario("10 second link loss", 18769, {
@@ -150,14 +136,14 @@ const results = await Promise.all([
       proxy.restore();
       return { cut, restored: Date.now() };
     },
-    verify: ({ events, sender, stats }) => {
+    verify: ({ rows, events, sender }) => {
       check(sender.lines.some((l) => /STATE Reconnecting/.test(l.text)), "the phone did not report reconnecting");
       const back = sender.lines.find((l) => l.time > events.restored && /STATE Live/.test(l.text));
       check(back, "no recovery");
       const recovery = (back.time - events.restored) / 1000;
       check(recovery < 15, `recovery took ${recovery} s`);
-      cleanAtEnd(stats, "the stream is not clean after recovery");
-      return `recovered ${recovery.toFixed(1)} s after the link returned`;
+      const after = checkRecovery(rows, { back: back.time, end: events.end });
+      return `recovered ${recovery.toFixed(1)} s after the link returned. Then ${describe(after)}`;
     },
   }),
 ]);

@@ -37,16 +37,21 @@ fun main(args: Array<String>) {
     val frameSize = rate / 100
     val start = System.nanoTime()
     var sample = 0L
+    var lateMs = 0L
+    // The end-to-end test compares these moments with what the receiver played.
+    fun event(name: String) = println("EVENT $name ${System.currentTimeMillis()}")
     for (frame in 0 until seconds * 100) {
         val due = start + frame * 10_000_000L
         while (System.nanoTime() < due) LockSupport.parkNanos(due - System.nanoTime())
+        lateMs = maxOf(lateMs, (System.nanoTime() - due) / 1_000_000)
         if (failed) break
-        if (frame == muteAt?.times(100)) session.setMuted(true)
-        if (frame == unmuteAt?.times(100)) session.setMuted(false)
+        if (frame == muteAt?.times(100)) { session.setMuted(true); event("mute") }
+        if (frame == unmuteAt?.times(100)) { event("unmute"); session.setMuted(false) }
         session.offer(ShortArray(frameSize) { (3276.8 * sin(2 * PI * 1000 * (sample++) / rate)).toInt().toShort() })
     }
+    event("end")
     val stats = session.stats
-    println("SENT frames=${stats.framesSent} dropped=${stats.framesDropped} rttMs=${stats.roundTripMs} connections=${stats.connections}")
+    println("SENT frames=${stats.framesSent} dropped=${stats.framesDropped} rttMs=${stats.roundTripMs} connections=${stats.connections} lateMs=$lateMs")
     session.stop()
     Thread.sleep(700)
     exitProcess(if (failed) 1 else 0)
