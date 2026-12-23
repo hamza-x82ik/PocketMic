@@ -19,6 +19,7 @@ compose-material3 = { module = "androidx.compose.material3:material3" }
 compose-ui = { module = "androidx.compose.ui:ui" }
 activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
 zxing-embedded = { module = "com.journeyapps:zxing-android-embedded", version.ref = "zxingEmbedded" }
+apksig = { module = "com.android.tools.build:apksig", version.ref = "agp" }
 junit = { module = "junit:junit", version.ref = "junit" }
 test-core = { module = "androidx.test:core", version.ref = "testCore" }
 test-runner = { module = "androidx.test:runner", version.ref = "testRunner" }

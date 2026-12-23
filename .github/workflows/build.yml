@@ -28,13 +28,13 @@ jobs:
       - name: Build the apps
         working-directory: windows
         run: |
-          dotnet publish PocketMic.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o ../dist/PocketMic
-          Copy-Item ../LICENSE, ../THIRD_PARTY_NOTICES.md ../dist/PocketMic
-          Copy-Item -Recurse ../licenses ../dist/PocketMic/licenses
+          dotnet publish PocketMic.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o ../dist/Duovaaz
+          Copy-Item ../LICENSE, ../THIRD_PARTY_NOTICES.md ../dist/Duovaaz
+          Copy-Item -Recurse ../licenses ../dist/Duovaaz/licenses
       - uses: actions/upload-artifact@v5
         with:
-          name: PocketMic-windows-x64-unsigned
-          path: dist/PocketMic
+          name: Duovaaz-windows-x64-unsigned
+          path: dist/Duovaaz
       - name: Start the packaged app
         run: ./scripts/smoke-windows.ps1
       - uses: actions/upload-artifact@v5
@@ -61,8 +61,8 @@ jobs:
         run: ./scripts/build-msix.ps1
       - uses: actions/upload-artifact@v5
         with:
-          name: PocketMic-store-package-test-identity
-          path: dist/store/PocketMic-store-unsigned.msix
+          name: Duovaaz-store-package-test-identity
+          path: dist/store/Duovaaz-store-unsigned.msix
       - name: Install, start and remove it
         id: install
         shell: powershell
@@ -87,6 +87,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
+      - name: No forgotten PocketMic, and no lost pairing
+        run: node tests/branding/check.mjs
       - uses: actions/setup-java@v5
         with:
           distribution: microsoft
@@ -95,13 +97,15 @@ jobs:
       - name: Tests, lint, debug APK and unsigned release APK
         working-directory: android
         run: ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
-      - name: Checksum of the APK
-        run: sha256sum android/app/build/outputs/apk/debug/app-debug.apk
+      # Everybody can download from here, so never the debug APK. Android refuses this one until
+      # the owner has signed it, see docs/ANDROID_RELEASES.md.
+      - name: Checksum of the unsigned APK
+        run: sha256sum android/app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v5
         if: success()
         with:
-          name: PocketMic-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Duovaaz-android-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
@@ -135,13 +139,13 @@ jobs:
         run: node tests/e2e/run.mjs
 
   android-13:
-    # Two emulators at the same time: one for the app, one that is locked with a PIN.
+    # Three emulators at the same time: for the app, locked with a PIN, and for updates.
     name: App on an Android 13 emulator (${{ matrix.part }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [app, locked phone]
+        part: [app, locked phone, update]
     timeout-minutes: 20
     env:
       ANDROID_AVD_HOME: /home/runner/avd
@@ -203,6 +207,51 @@ jobs:
           run $app.LockPageWithoutNotificationsTest 1 || failed=1
           run $app.NotificationCardTest,$app.LockPageTest 17 || failed=1
           exit $failed
+      # The last version that was called PocketMic is commit 1e43b58.
+      - name: Update from PocketMic to Duovaaz keeps the paired laptop
+        if: matrix.part == 'update'
+        run: |
+          app=io.github.hamzax82ik.pocketmic
+          adb=$ANDROID_HOME/platform-tools/adb
+          git fetch --depth 1 origin 1e43b581e16283a3ec632336829b1d5b1d69d16b
+          git worktree add -q ../old FETCH_HEAD
+          (cd ../old/android && ./gradlew :app:assembleDebug -q)
+          (cd android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -q)
+          run() { $adb shell am instrument -w -e class "$app.KeptPairingTest#$1" $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt; grep -q '^OK (1 test)' result.txt; }
+          $adb install ../old/android/app/build/outputs/apk/debug/app-debug.apk
+          $adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          run save
+          $adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+          run load
+          $adb uninstall $app.test
+          $adb uninstall $app
+      # The same steps as for a real release, but with keys that exist only for these minutes.
+      - name: Sign, install and update the release app
+        if: matrix.part == 'update'
+        run: |
+          app=io.github.hamzax82ik.pocketmic
+          adb=$ANDROID_HOME/platform-tools/adb
+          (cd android && ./gradlew :app:assembleRelease :apk-sign:installDist -q)
+          refuse() { if "$@"; then echo "This should have been refused."; exit 1; fi; }
+          sign=android/apk-sign/build/install/apk-sign/bin/apk-sign
+          apks=android/app/build/outputs/apk
+          for name in first other; do
+            keytool -genkeypair -keystore $name.jks -alias test -keyalg EC -groupname secp256r1 -validity 2 -dname "CN=Test only" -storepass test-only
+            echo test-only | $sign sign $apks/release/app-release-unsigned.apk $name.apk $name.jks
+            $sign check $name.apk
+          done
+          refuse $sign check $apks/release/app-release-unsigned.apk
+          refuse $sign check $apks/debug/app-debug.apk
+          $adb install first.apk
+          $adb shell wm dismiss-keyguard
+          $adb shell am start -W -n $app/.MainActivity
+          sleep 5
+          $adb shell screencap -p /data/local/tmp/pocketmic-release.png
+          $adb shell uiautomator dump /data/local/tmp/window.xml
+          $adb shell cat /data/local/tmp/window.xml | grep -q 'Use this phone as your laptop'
+          $adb install -r first.apk
+          refuse $adb install -r other.apk
+          $adb shell pm list packages | grep -q $app
       - name: Collect results and screenshots
         if: always()
         run: |

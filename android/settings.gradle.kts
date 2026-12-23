@@ -14,7 +14,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Duovaaz"
-include(":core", ":sender-cli", ":ui-preview")
+include(":core", ":sender-cli", ":ui-preview", ":apk-sign")
 
 // The app needs the Android SDK. The other modules can be built and tested without it.
 val hasAndroidSdk = file("local.properties").exists() || System.getenv("ANDROID_HOME") != null
