@@ -1,5 +1,6 @@
 package io.github.hamzax82ik.pocketmic
 
+import android.view.accessibility.AccessibilityNodeInfo
 import io.github.hamzax82ik.pocketmic.core.SessionState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -19,8 +20,11 @@ class LockPageTest : LockedPhone() {
         waitFor("Unlock")
     }
 
-    /** Everything a finger could press in our own window. Its text is the text inside the button. */
-    private fun buttons() = visible().filter { it.packageName == context.packageName && it.isClickable }.map { it.words() }.toSet()
+    /** Everything a finger could press in our own window, by the words inside. */
+    private fun buttons() = visible().filter { it.packageName == context.packageName && it.isClickable }.map(::wordsInside).toSet()
+
+    private fun wordsInside(node: AccessibilityNodeInfo): String =
+        node.words() + (0 until node.childCount).mapNotNull(node::getChild).joinToString("") { wordsInside(it) }
 
     private fun assertLockedWithoutThePage() {
         until("the page to go") { !appIsOpen() }

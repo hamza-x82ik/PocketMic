@@ -150,6 +150,14 @@ abstract class LockedPhone {
     }
 
     protected fun AccessibilityNodeInfo.words() = (text ?: contentDescription)?.toString().orEmpty().trim()
+
+    /** The part that reacts to a finger. In our own screens the word is only something inside of it. */
+    protected fun AccessibilityNodeInfo.button(): AccessibilityNodeInfo? {
+        var node: AccessibilityNodeInfo? = this
+        while (node?.isClickable == false) node = node.parent
+        return node
+    }
+
     protected fun AccessibilityNodeInfo.place() = Rect().also(::getBoundsInScreen)
     protected fun all(words: String) = visible().filter { it.words() == words }
     protected fun shows(words: String) = all(words).isNotEmpty()
@@ -166,7 +174,7 @@ abstract class LockedPhone {
     protected fun checkButtons(vararg names: String) {
         val metrics = context.resources.displayMetrics
         for (name in names) {
-            val place = all(name).let { assertEquals("buttons called $name", 1, it.size); it[0].place() }
+            val place = all(name).let { assertEquals("buttons called $name", 1, it.size); it[0].button()!!.place() }
             assertTrue("$name is only ${place.width()} x ${place.height()} pixels", minOf(place.width(), place.height()) >= 47.5f * metrics.density)
             assertTrue("$name leaves the screen: $place", place.left >= 0 && place.right <= metrics.widthPixels)
         }
