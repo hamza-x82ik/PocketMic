@@ -1,6 +1,6 @@
 # Code signing and Smart App Control
 
-Checked on 22 December 2026.
+Checked on 23 December 2026.
 
 ## The problem
 
@@ -28,17 +28,21 @@ certificate does not help, because it is not publicly trusted.
 
 | Option | Cost | Keeps SAC on | Notes |
 |---|---|---|---|
-| Microsoft Store, private audience first | Free | Yes | Microsoft signs Store packages. **Not certain:** policy 10.2.4 restricts apps that need other companies' drivers, and the name PocketMic is taken. Details in [STORE.md](STORE.md). |
+| **Microsoft Store, private audience first** | Free | Yes | The chosen way. Microsoft signs Store packages. Open points: a new name and the rule about drivers, see [STORE.md](STORE.md). |
 | SignPath Foundation | Free | Yes | For open source projects. PocketMic does not qualify yet, see below. |
-| Certum *Open Source Code Signing* | [About 49 EUR][certum], cloud version | Yes, if SAC trusts it | Made for individual open source developers. Not confirmed: whether an ID from Pakistan is accepted. |
+| OSSign | Free | Yes | For open source projects with at least six months of activity and users. [New applications are paused][ossign]. |
+| Certum *Open Source Code Signing* | [About 49 EUR][certum], cloud version | Yes, if SAC trusts it | Made for individual open source developers. It accepts an [ID card or passport with a photo of the holder][certumid] and a public project. Not confirmed: whether an ID from Pakistan is accepted, and whether SAC trusts it at once. |
 | Microsoft Artifact Signing | About 10 USD a month | Yes | **Not available:** [individuals only in the USA and Canada][options]. |
 | Other bought certificate | [150 to 300 USD a year][options] | Yes | Needs a hardware token or a cloud key. |
-| Test on another PC without SAC, for example Windows 10 | Free | Yes | Changes nothing on this laptop. Good for first tests, not a solution for daily use. |
+| Test on another PC without SAC, for example Windows 10 | Free | Yes | **The only free way to test today.** Both PCs tried so far have SAC on, so it must be a third one, for example of a friend or the university, with the owner's permission. |
+| Send the files to Microsoft for a check | Free | Yes | Some [forum answers][forum] suggest it. No Microsoft page promises that SAC then allows a file, and each new build is a new file. Not reliable. |
+| Self-signed certificate | Free | Yes | Does not work. SAC accepts only publicly trusted certificates. |
 | Turn SAC off | Free | No | Rejected by the owner. |
 
-**Recommendation:** first test on another PC, if one is available. For the laptop
-itself, prepare a private Store release. Keep SignPath for the time after a first
-public release. Buy nothing before the app has worked on real devices.
+**Recommendation:** go on with the private Store release. Meanwhile, test on a third PC
+without SAC, if one can be borrowed. No free signature is faster than the Store: SignPath
+needs a published release first, and OSSign takes nobody new at the moment. Buy nothing
+before the app has worked on real devices.
 
 Tests do not need to wait for this: GitHub's Windows machines build and run them.
 
@@ -94,6 +98,9 @@ once and types the password. Nobody else, including an AI assistant, should see 
    `android/app/build/outputs/apk/release`.
 
 [faq]: https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions
+[ossign]: https://ossign.org/
+[certumid]: https://support.certum.eu/en/code-signing-required-documents/
+[forum]: https://learn.microsoft.com/en-us/answers/questions/5791210/application-signed-and-blocked-by-smart-app-contro
 [certum]: https://shop.certum.eu/open-source-code-signing.html
 [options]: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options
 [terms]: https://signpath.org/terms.html

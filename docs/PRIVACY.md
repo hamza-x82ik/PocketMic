@@ -21,7 +21,7 @@ records that device for about three seconds in memory, and then forgets it.
 **Your control.** Stop ends the microphone at once. *Forget phone* on the PC and
 *Forget this laptop* on the phone delete the pairing. Uninstalling the phone app
 deletes its data. On the PC, also delete `%LOCALAPPDATA%\PocketMic` (see
-[INSTALL.md](INSTALL.md)).
+[INSTALL.md](INSTALL.md)). A version from the Microsoft Store deletes its data by itself.
 
 VB-CABLE and your voice apps are other companies' products with their own policies.
 

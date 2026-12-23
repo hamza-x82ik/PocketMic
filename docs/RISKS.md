@@ -35,7 +35,7 @@ correction has not been reviewed independently yet. This is not a professional s
 | A program running as the same Windows user | Can read CABLE Output like any voice app. Cannot be prevented by PocketMic. |
 | Unsigned downloads can be swapped | Open until builds are signed. Take builds only from this repository. |
 | Known flaws in libraries | None found in the NuGet and OSV databases on 22 December 2026. Must be repeated before a release. |
-| VB-CABLE | A closed-source driver from another company. PocketMic cannot check it. |
+| VB-CABLE | A closed-source driver from another company. PocketMic cannot check it. Versions before 3.5.2.0 let any program on the PC take over Windows ([CVE-2026-124019](https://nvd.nist.gov/vuln/detail/CVE-2026-124019)). The guides ask for a newer one. The app does not check the version. |
 
 ## Reliability
 

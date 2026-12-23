@@ -35,7 +35,8 @@ VB-CABLE is a separate free program. It passes the sound to Discord, Zoom and ot
 It is a driver and needs administrator rights, so decide yourself whether to install it.
 
 1. Open <https://vb-audio.com/Cable/> and download the Windows version.
-   Use only this website.
+   Use only this website. Take `VBCABLE_Driver_Pack46.zip` or a newer one, not the "old package".
+   Older versions have a [serious security hole](https://nvd.nist.gov/vuln/detail/CVE-2026-124019).
 2. Right-click the ZIP file, **Extract All**. Do not start it from inside the ZIP.
 3. Right-click `VBCABLE_Setup_x64.exe`, **Run as administrator**, **Install Driver**.
 4. Restart the PC.

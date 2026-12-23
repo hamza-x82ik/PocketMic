@@ -22,11 +22,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 - A page on the phone's lock screen with the status, Mute, Stop and Unlock, if PocketMic was
   open when the phone was locked. The notification has a new card with the same buttons.
 - Guide and checklist for the first test on a Samsung Galaxy A32.
+- Store preparation: texts for every page of the form, an app tile, a picture of the real
+  installed app, and a test that uninstalling removes settings and identity.
 - The PC can cancel the test of the microphone path and says for a minute that a
   connection was lost.
 
 ### Changed
 
+- The guides ask for VB-CABLE 3.5.2.0 or newer, because older versions have a security hole.
+- The Windows program also declares in its file that it supports every screen scale.
 - The PC window explains the setup in order: first the sound output, then the phone.
   It notices a new sound device by itself.
 - A chosen sound device that is missing is never replaced by another one. The console

@@ -4,7 +4,10 @@
 
 1. Download VB-CABLE from the official page, https://vb-audio.com/Cable/. Unpack
    it, right-click `VBCABLE_Setup_x64.exe`, choose *Run as administrator*, and
-   restart Windows.
+   restart Windows. Use version 3.5.2.0 (Pack46, November 2026) or newer. Older ones
+   have a [serious security hole](https://nvd.nist.gov/vuln/detail/CVE-2026-124019).
+   To check: Device Manager, *Sound, video and game controllers*, VB-Audio Virtual
+   Cable, Properties, Driver.
 2. Copy the PocketMic folder anywhere, for example to your Documents, and start
    `PocketMic.exe`. No administrator rights are needed.
 3. Windows Firewall asks once whether to allow PocketMic. Allow it only for the
