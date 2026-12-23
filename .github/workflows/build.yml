@@ -197,8 +197,10 @@ jobs:
           run() { $adb shell am instrument -w -e class "$1" $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt; grep -q "^OK ($2 test" result.txt; }
           # Denied first: a test may allow notifications, but it cannot take them away.
           $adb shell pm revoke $app android.permission.POST_NOTIFICATIONS
-          run $app.LockPageWithoutNotificationsTest 1
-          run $app.NotificationCardTest,$app.LockPageTest 17
+          failed=0
+          run $app.LockPageWithoutNotificationsTest 1 || failed=1
+          run $app.NotificationCardTest,$app.LockPageTest 17 || failed=1
+          exit $failed
       - name: Collect results and screenshots
         if: always()
         run: |

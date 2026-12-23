@@ -68,9 +68,13 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         automation.serviceInfo = automation.serviceInfo.apply {
             flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
         }
-        unlockWithoutPin()
         shell("settings put global stay_on_while_plugged_in 0")
         shell("settings put system screen_off_timeout 60000")
+        // A phone that nobody has touched for a minute may turn its screen off now, in the middle of
+        // the preparation. Turning it off and on starts the minute again.
+        shell("input keyevent KEYCODE_SLEEP")
+        until("the screen to go off") { !power.isInteractive }
+        unlockWithoutPin()
         shell("settings put secure lock_screen_show_notifications 1")
         showDetailsOnTheLockScreen(true)
         shell("locksettings set-pin $PIN")
