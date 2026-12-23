@@ -16,22 +16,26 @@ and found one more privacy fault: Mute was ignored while the phone was still sta
 That is corrected too. Everything is on the branch `fix/codex-audit` and waits for the
 next review. `main` does not contain it yet.
 
-The branch `feature/native-ui` builds on that and adds a new interface for both apps. It
-changes no sound, network or pairing code. The phone app also has a page of its own on the
+The branch `feature/native-ui` builds on that and adds a new interface for both apps, and the new
+name **Duovaaz** (formerly PocketMic, see [docs/RENAMING.md](docs/RENAMING.md)). This interface is the
+intended Store version if the review confirms it. The branch changes no sound, network or pairing code. The phone app also has a page of its own on the
 lock screen and a new card in the notification. Its pictures, tests and open points are in
 [UI_REPORT.md](UI_REPORT.md). It also waits for a review.
 
-Results from GitHub Actions on 23 December 2026 for commit `a184a7a` of `feature/native-ui`:
+Results from GitHub Actions on 23 December 2026 for commit `016da58` of `feature/native-ui`:
 
 | What | Result |
 |---|---|
-| Windows tests | 129 of 129 pass |
+| Windows tests | 131 of 131 pass |
 | Phone screens, drawn on a computer | 22 of 22 tests pass |
 | Phone core tests | 55 of 55 pass |
-| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). One of the six runs that day failed, see CODEX_UI_HANDOFF.md |
+| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). One earlier run that day failed, see CODEX_UI_HANDOFF.md |
 | Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |
-| Android app | Compiles, lint passes, debug APK built |
-| App on an Android 13 emulator | 39 of 39 tests pass: mute, stop and unlock on a phone locked with a PIN, unmute only with that PIN, hidden details, pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
+| Android app | Compiles, lint passes, unsigned release APK built. Debug APKs are no longer offered for download |
+| Update from PocketMic to Duovaaz on the emulator | The paired laptop, its key and the settings stay (both builds with the same test key) |
+| Signed release app on the emulator | Signed with a throwaway key: starts, updates itself, an update with another key is refused. **The real key does not exist yet** |
+| Old name | Not left anywhere by mistake, and every name that protects data is still there |
+| App on an Android 13 emulator | 41 of 41 tests pass: mute, stop and unlock on a phone locked with a PIN, unmute only with that PIN, hidden details, pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
 | Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
 | Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls without leftovers on a GitHub machine. Microsoft's certification kit: all required checks pass, one optional check fails, verdict REVIEW, see docs/STORE.md. **Nothing submitted**, the open points are listed there |
 | Known flaws in libraries | None found in the NuGet and OSV databases |
@@ -64,7 +68,7 @@ programs are tested only on GitHub's machines for now.
 
 - [x] Frame assembly, queue, gain, meter maths: auto-tested
 - [x] Capture, foreground service, notification, screen: auto-tested on an emulator
-- [x] Debug APK: built by GitHub Actions
+- [x] Debug and unsigned release APK: built by GitHub Actions
 - [x] Lock-screen page and notification card: auto-tested on an emulator with a PIN
 - [ ] Screen lock on the real phone, calls, permission changes: pending phone
 
@@ -94,11 +98,12 @@ programs are tested only on GitHub's machines for now.
 - [x] Self-contained Windows build: built by GitHub Actions, unsigned
 - [x] Microsoft Store package and texts: prepared, auto-tested, not submitted
 - [ ] Signed Windows build: see docs/SIGNING.md
-- [ ] Signed release APK: needs a key owned by the owner
+- [x] Way to a signed release APK: auto-tested with a throwaway key, see docs/ANDROID_RELEASES.md
+- [ ] Signed release APK: the owner has to create the permanent key
 
 ## Next exact action
 
-First the corrections on `fix/codex-audit` get their next review. Then the owner
+First `fix/codex-audit` and `feature/native-ui` get their next review (CODEX_UI_HANDOFF.md). Then the owner
 chooses how to run the receiver for the first time: on another PC without Smart App
 Control, or through a private Store release (docs/STORE.md).
 Then follow docs/PHYSICAL_TESTING.md from part 1.

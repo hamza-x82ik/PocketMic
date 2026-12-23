@@ -1,7 +1,9 @@
 # The new interface: what was built and checked
 
-23 December 2026, branch `feature/native-ui`, based on `1ff1b56`. The tests and pictures
-below belong to `229f9d0`, those of the lock screen to `7d50590`. Design: package v2.
+23 December 2026, branch `feature/native-ui`, based on `1ff1b56`. Design: package v2. The tests
+below belong to `229f9d0`, those of the lock screen to `b7f7da6`. The pictures were taken again on
+`89ddfdd`, after the new name. The comparison with the design was made before and was not repeated,
+because only words changed. The button *Open VB-Audio's website* has its own words by the owner's decision.
 
 **Nothing here was checked on a real phone or on the owner's Windows.** The phone screens
 were drawn on a PC with the real app code. The Windows window was drawn on a GitHub
@@ -18,9 +20,8 @@ All names, addresses and levels in the pictures are made-up samples.
 | Phone, pairing | ![](docs/ui/phone-pairing-dark.png) |
 | Phone, light theme and panels | ![](docs/ui/phone-panels-light.png) |
 | Phone, 320 px wide with text of 160 % | ![](docs/ui/phone-large-text.png) |
-| Lock-screen page: design beside a real Android 13 emulator | ![](docs/ui/lock-page-emulator.png) |
-| Notification on the lock screen: design beside the emulator | ![](docs/ui/lock-card-emulator.png) |
-| Both: still muted, closed card, large text | ![](docs/ui/lock-more-emulator.png) |
+| Lock-screen page on an Android 13 emulator | ![](docs/ui/lock-page-emulator.png) |
+| Notification on that lock screen | ![](docs/ui/lock-card-emulator.png) |
 | Windows, main window | ![](docs/ui/windows-main-dark.png) |
 | Windows, dialogs, pairing, diagnostics | ![](docs/ui/windows-dialogs-dark.png) |
 | Windows, light theme | ![](docs/ui/windows-light.png) |

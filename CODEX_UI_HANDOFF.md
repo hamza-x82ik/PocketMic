@@ -1,4 +1,4 @@
-# Handoff for the review of the new interface
+# Handoff for the review: new interface and new name
 
 Branch `feature/native-ui`, based on `1ff1b56` (`fix/codex-audit`). Not merged. `main` is unchanged.
 
@@ -15,12 +15,46 @@ Branch `feature/native-ui`, based on `1ff1b56` (`fix/codex-audit`). Not merged. 
 | `cb35400` | Correct text if notifications are off |
 | `77cc114` | Dark colour of the notification without details |
 | `f9c47ff`, `9c349de`, `e564786`, `b7f7da6` | Tests for these points and corrections of the tests |
+| `f1d425c`, `a184a7a`, `1e43b58` | Test guide, Store package: screen scaling, picture, clean uninstall |
+| **after `1e43b58`** | **The new name Duovaaz, and the way to signed Android releases** |
 
 Tests and pictures belong to `229f9d0`, those of the lock screen to `b7f7da6`.
 
-## Not changed
+The new interface is the intended Store version, **if this review confirms it**. The review can
+be done in two independent parts: `1ff1b56..1e43b58` is the interface, `1e43b58..HEAD` the name.
 
-Compare with `git diff 1ff1b56 -- <path>`; each of these is empty:
+## Part 2: the new name (`1e43b58..HEAD`)
+
+In the programs (`android/app/src/main`, `android/core`, `windows/PocketMic.App`, `.Core`, `.Cli`)
+nothing changed except:
+
+- the name in texts, comments and in the names of a thread and two wake locks
+- the button `Install the cable`, now `Open VB-Audio's website`, and its event `OpenCableWebsite`
+- file names: `Duovaaz.exe`, `Duovaaz.Core.dll`, `duovaaz-cli.exe`, `Duovaaz.ico`
+- comments that explain why some old names stay
+
+To check it: replace Duovaaz by PocketMic in both versions and compare them. Only these lines remain.
+
+Results on GitHub for `016da58`: all jobs pass (Windows 131 of 131, phone core 55, phone screens 22,
+emulator 21 + 18 + 2 for the update, end-to-end 6 of 6, Store package installs and uninstalls,
+certification kit without a required failure).
+
+The update test failed at first (`89ddfdd`): the volume setting was 0 instead of 6. The app writes
+this setting in the background, and the test process ended at once. The test now saves the pairing
+last, which waits for the disk. The app was not changed.
+
+| Question | Where |
+|---|---|
+| Can an update lose a pairing, a setting or the PC's identity? | docs/RENAMING.md lists the names that stay. `KeptPairingTest` updates the real old app on an emulator. `KeptNameTests` and `tests/branding/check.mjs` guard the names. **No test updates a real old Windows installation** |
+| Can old and new versions still pair? | `pocketmic://pair` and the TLS name are unchanged. `fixtures` did not change |
+| Can an old and a new program run at the same time on the PC? | The lock `Local\PocketMic.Receiver` is unchanged |
+| Is the signing program safe? | `android/apk-sign`: refuses debug builds, never overwrites, reads the password from the console and never prints it |
+| Can a debug APK still reach the public? | `.github/workflows/build.yml` now uploads only the unsigned release APK. Older runs may still offer debug APKs until they expire |
+| Does any text promise a speaker or both directions? | Only README.md and docs/ROADMAP.md name them, as planned |
+
+## Part 1: not changed by the new interface
+
+Compare with `git diff 1ff1b56 1e43b58 -- <path>`; each of these is empty:
 
 `android/core`, `protocol`, `tests/e2e`, `windows/PocketMic.Core`, and in the phone app
 `AudioCapture.kt`, `PairingModel.kt`, `PairingStore.kt`, `BluetoothConnector.kt`.
@@ -36,7 +70,7 @@ ignored while the phone is locked. Mute, Stop and everything else are as before.
 The end-to-end test failed once, for `9c349de`: "44.1 kHz stream: 17 frames missing at the start".
 10 are allowed. The sender had dropped 17 frames in its first second. It passed in the runs before
 and after. Neither `android/core`, `android/sender-cli`, `windows/PocketMic.Core` nor the test has
-changed since `1ff1b56`. A slow start on GitHub's machine is likely, but not proven. The limit was
+changed between `1ff1b56` and `1e43b58`. A slow start on GitHub's machine is likely, but not proven. The limit was
 not changed.
 
 ## Where to look
@@ -64,6 +98,12 @@ Store package do not contain the second.
 2. Decide about the points in BACKEND_REQUIREMENTS.md. Numbers 1 to 3 make hidden screens
    possible. Number 3 changes the protocol, both programs, the fixtures and the tests.
 3. Test on real devices with docs/PHYSICAL_TESTING.md, then with TalkBack and Narrator.
+
+## Not decided by this branch
+
+- The GitHub repository still has its old name. docs/RENAMING.md contains the assessment.
+- No Android key exists, nothing is signed for real, nothing is published.
+- The trademark check of the name is open.
 
 ## Decisions for the owner
 
