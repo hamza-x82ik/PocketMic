@@ -1,0 +1,52 @@
+# Draws the new interface with sample data. Checks nothing about sound, network or pairing.
+name: Interface previews
+
+on:
+  push:
+    branches: ["feature/native-ui"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows pictures
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows/global.json
+      - name: Draw the windows, dark and light
+        shell: bash
+        working-directory: windows
+        run: |
+          dotnet build PocketMic.Preview -c Release -v q
+          program=$(find PocketMic.Preview/bin/Release -name PocketMic.Preview.dll)
+          dotnet "$program" ../dist/preview dark
+          dotnet "$program" ../dist/preview light
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ui-preview-windows
+          path: dist/preview
+
+  phone:
+    name: Phone interface tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Meter tests, and does the app still build
+        working-directory: android
+        run: ./gradlew :ui-preview:test :app:assembleDebug

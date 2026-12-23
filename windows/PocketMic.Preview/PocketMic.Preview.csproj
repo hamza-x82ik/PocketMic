@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A developer tool that saves pictures of the windows. It is never part of a download. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- CS0436: the generated start-up class exists in both programs. Each one uses its own. -->
+    <NoWarn>$(NoWarn);WFO5001;CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PocketMic.App/PocketMic.App.csproj" />
+  </ItemGroup>
+</Project>
