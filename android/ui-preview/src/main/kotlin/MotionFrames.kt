@@ -45,6 +45,12 @@ fun main(args: Array<String>) {
     film("panel", 480) { nav.sheet = Sheet.Sensitivity }
     film("switch", 340, prepare = { it.sheet = Sheet.Sensitivity }) { app.reduceNoise = false }
     film("no-animations", 0, still = true) { app.state = SessionState.Live("HP ZBook"); nav.sheet = Sheet.Sensitivity }
+    // The window of TryIt.kt on a small screen, to see that everything fits.
+    ImageComposeScene(700, 700, Density(1f)) { TryIt() }.apply {
+        repeat(5) { render(it * 20_000_000L) }
+        File(folder, "try-it.png").writeBytes(render(100_000_000).encodeToData(EncodedImageFormat.PNG)!!.bytes)
+        close()
+    }
     println("Saved ${folder.list()!!.size} steps in $folder")
 }
 

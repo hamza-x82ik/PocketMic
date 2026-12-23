@@ -36,6 +36,7 @@ internal abstract class Page : ScrollableControl
 
     protected override void OnLayout(LayoutEventArgs e)
     {
+        if (Controls.Count == 0) return;                     // the page is still being created
         AutoScrollMinSize = new Size(0, HeightFor(ClientSize.Width));
         int width = ClientSize.Width, y = AutoScrollPosition.Y;
         foreach (var (block, top, side) in Blocks())
