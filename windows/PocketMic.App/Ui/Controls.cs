@@ -62,8 +62,9 @@ internal sealed class MicButton : Button
 {
     private bool _hover, _pressed;
 
-    public MicButton(string text, ButtonLook look, Func<Palette, Color> behind)
+    public MicButton(string text, ButtonLook look, Func<Palette, Color> behind, bool strong = false)
     {
+        Strong = strong || look == ButtonLook.Main;
         Text = text;
         Look = look;
         Behind = behind;
@@ -77,7 +78,7 @@ internal sealed class MicButton : Button
     /// <summary>The colour under the round corners.</summary>
     private Func<Palette, Color> Behind { get; }
 
-    private bool Strong => Look is ButtonLook.Main or ButtonLook.Link;
+    private bool Strong { get; }
 
     public override Size GetPreferredSize(Size proposedSize)
     {

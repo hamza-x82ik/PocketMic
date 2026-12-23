@@ -25,13 +25,16 @@ internal static class Shapes
         return path;
     }
 
-    /// <summary>The icons of the design: a grid of 24 px, lines of 2 px with round ends.</summary>
+    /// <summary>
+    /// The icons of the design: a grid of 24 px, lines with round ends. The lines are 2 px in
+    /// the design. GDI+ draws thin lines paler than a browser, so they are a little wider here.
+    /// </summary>
     public static void Draw(Graphics g, Glyph glyph, RectangleF area, Color color)
     {
         var before = g.Save();
         g.TranslateTransform(area.X, area.Y);
         g.ScaleTransform(area.Width / 24, area.Height / 24);
-        using var pen = new Pen(color, 2) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
+        using var pen = new Pen(color, 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
         switch (glyph)
         {
             case Glyph.Phone:

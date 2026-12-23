@@ -307,7 +307,7 @@ internal sealed class PathRow : Block
             using var pen = new Pen(Colors.Text, this.Px(2));
             g.DrawEllipse(pen, RectangleF.Inflate(circle, -this.Px(1), -this.Px(1)));
         }
-        float icon = this.Px(17.5);
+        float icon = this.Px(18);
         Shapes.Draw(g, _icon, new RectangleF((size - icon) / 2, top + (size - icon) / 2, icon, icon), ink);
 
         int x = this.Px(34 + 12), width = TextWidth(Width);
@@ -350,7 +350,7 @@ internal sealed class PathRow : Block
 /// <summary>Louder or softer, with a meter for what really goes to the sound output.</summary>
 internal sealed class BoostCard : Card
 {
-    private readonly MicButton _reset = new("&Reset", ButtonLook.Link, c => c.Card) { AccessibleName = "Reset volume boost" };
+    private readonly MicButton _reset = new("&Reset", ButtonLook.Link, c => c.Card, strong: true) { AccessibleName = "Reset volume boost" };
     private MeterBallistics _meter = new();
     private string _output = "";
     private bool _tooLoud;
