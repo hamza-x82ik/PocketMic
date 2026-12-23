@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The opened notification. MicService fills it in. All sizes come from the prototype. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/card"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/card_background"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="8dp"
+    tools:targetApi="28">
+
+    <!-- Only before Android 12. Newer versions add this line themselves. -->
+    <LinearLayout
+        android:id="@+id/card_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:id="@+id/card_icon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:importantForAccessibility="no" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:fontFamily="sans-serif"
+            android:lineHeight="21sp"
+            android:text="@string/app_name"
+            android:textColor="@color/card_secondary"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/card_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif"
+        android:letterSpacing="-0.011"
+        android:lineHeight="24sp"
+        android:maxLines="2"
+        android:textColor="#FFFFFFFF"
+        android:textFontWeight="600"
+        android:textSize="17sp" />
+
+    <TextView
+        android:id="@+id/card_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:fontFamily="sans-serif"
+        android:letterSpacing="-0.011"
+        android:lineHeight="24sp"
+        android:maxLines="2"
+        android:textColor="#FFFFFFFF"
+        android:textSize="17sp" />
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <Button
+            android:id="@+id/card_mute"
+            style="@style/CardButton"
+            android:background="@drawable/card_button_quiet"
+            android:textFontWeight="600" />
+
+        <Button
+            android:id="@+id/card_stop"
+            style="@style/CardButton"
+            android:layout_marginStart="20dp"
+            android:background="@drawable/card_button_outlined"
+            android:drawableStart="@drawable/ic_stop"
+            android:drawablePadding="8dp"
+            android:text="@string/stop"
+            android:textFontWeight="600" />
+    </LinearLayout>
+</LinearLayout>

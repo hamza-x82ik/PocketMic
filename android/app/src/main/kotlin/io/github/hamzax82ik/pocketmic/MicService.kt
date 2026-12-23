@@ -19,6 +19,9 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.util.TypedValue
+import android.view.View
+import android.widget.RemoteViews
 import io.github.hamzax82ik.pocketmic.core.AuthInfo
 import io.github.hamzax82ik.pocketmic.core.Connector
 import io.github.hamzax82ik.pocketmic.core.Loudness
@@ -27,6 +30,8 @@ import io.github.hamzax82ik.pocketmic.core.SessionConfig
 import io.github.hamzax82ik.pocketmic.core.SessionState
 import io.github.hamzax82ik.pocketmic.core.SessionStats
 import io.github.hamzax82ik.pocketmic.core.WifiConnector
+import io.github.hamzax82ik.pocketmic.ui.SessionCard
+import io.github.hamzax82ik.pocketmic.ui.sessionCard
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
@@ -63,6 +68,9 @@ class MicService : Service() {
     }
 
     private var current: Run? = null
+
+    /** Only for the text of the notification. */
+    private var laptopName = ""
     private var lastStartId = 0
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
@@ -94,8 +102,8 @@ class MicService : Service() {
         // Must happen within seconds of startForegroundService, so it comes first.
         val type = if (Build.VERSION.SDK_INT >= 30) ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE else 0
         try {
-            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification("Connecting"), type)
-            else startForeground(NOTIFICATION_ID, notification("Connecting"))
+            if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIFICATION_ID, notification(), type)
+            else startForeground(NOTIFICATION_ID, notification())
         } catch (_: SecurityException) {
             return finish(SessionState.Stopped("Allow the microphone permission first."))
         } catch (_: IllegalStateException) {
@@ -164,6 +172,8 @@ class MicService : Service() {
         )
         run.capture = microphone
         run.session = session
+        laptopName = laptop.name
+        updateNotification()
         mutableGain.value = store.gainDb
         microphone.start(
             onFrame = { frame ->
@@ -172,7 +182,10 @@ class MicService : Service() {
                 run.report { mutableLevel.value = level }
                 session.offer(frame)
             },
-            onSilenced = { silenced -> run.report { mutableSilenced.value = silenced } },
+            onSilenced = { silenced ->
+                run.report { mutableSilenced.value = silenced }
+                main.post { if (current === run) updateNotification() }
+            },
             onFailed = {
                 main.post {
                     if (current === run) finish(SessionState.Stopped(
@@ -253,41 +266,72 @@ class MicService : Service() {
         networkCallback = null
     }
 
-    private fun updateNotification() {
-        val text = when (val s = mutableState.value) {
-            is SessionState.Live -> if (mutableMuted.value) "Muted" else "Microphone is live on ${s.receiverName}"
-            is SessionState.Muted -> "Muted"
-            is SessionState.Reconnecting -> "Reconnecting"
-            else -> "Connecting"
-        }
-        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(text))
-    }
+    private fun updateNotification() =
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
 
-    private fun notification(text: String): Notification {
+    /**
+     * While it is closed, Android draws the notification itself, from the title and the text. Opened,
+     * it shows our own card with the two buttons. The same two buttons are also added as actions:
+     * a watch, for example, cannot draw the card and shows the actions instead.
+     */
+    private fun notification(): Notification {
         getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(CHANNEL, "Microphone in use", NotificationManager.IMPORTANCE_LOW),
         )
-        fun action(name: String, label: String): Notification.Action {
-            val intent = PendingIntent.getService(
-                this, name.hashCode(), Intent(this, MicService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
-            )
-            return Notification.Action.Builder(Icon.createWithResource(this, R.drawable.ic_mic), label, intent).build()
-        }
+        fun command(name: String) = PendingIntent.getService(
+            this, name.hashCode(), Intent(this, MicService::class.java).setAction(name), PendingIntent.FLAG_IMMUTABLE,
+        )
+        fun action(icon: Int, label: String, intent: PendingIntent) =
+            Notification.Action.Builder(Icon.createWithResource(this, icon), label, intent).build()
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
-        val muted = mutableMuted.value
+        val card = sessionCard(mutableState.value, mutableMuted.value, mutableSilenced.value, laptopName)
+        val icon = if (card.muted) R.drawable.ic_mic_off else R.drawable.ic_mic
+        val muteLabel = if (card.muted) "Unmute" else "Mute"
+        val mute = command(if (card.muted) ACTION_UNMUTE else ACTION_MUTE)
+        val stop = command(ACTION_STOP)
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(if (muted) R.drawable.ic_mic_off else R.drawable.ic_mic)
-            .setContentTitle("PocketMic")
-            .setContentText(text)
+            .setSmallIcon(icon)
+            .setContentTitle(card.title)
+            .setContentText(card.text)
+            .setColor(getColor(R.color.card))
+            .setColorized(true)
+            // The lock screen shows it with its buttons, also if the user hides private notifications there.
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setCustomBigContentView(openedCard(card, icon, muteLabel, mute, stop))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(if (muted) action(ACTION_UNMUTE, "Unmute") else action(ACTION_MUTE, "Mute"))
-            .addAction(action(ACTION_STOP, "Stop"))
+            .addAction(action(icon, muteLabel, mute))
+            .addAction(action(R.drawable.ic_stop, getString(R.string.stop), stop))
             .apply { if (Build.VERSION.SDK_INT >= 31) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
     }
+
+    private fun openedCard(card: SessionCard, icon: Int, muteLabel: String, mute: PendingIntent, stop: PendingIntent) =
+        RemoteViews(packageName, R.layout.notification_card).apply {
+            setTextViewText(R.id.card_title, card.title)
+            setTextViewText(R.id.card_text, card.text)
+            setViewVisibility(R.id.card_text, if (card.text.isEmpty()) View.GONE else View.VISIBLE)
+            setTextViewText(R.id.card_mute, muteLabel)
+            setOnClickPendingIntent(R.id.card_mute, mute)
+            setOnClickPendingIntent(R.id.card_stop, stop)
+            if (Build.VERSION.SDK_INT >= 31) {
+                // Android adds the icon, the name of the app and the edges.
+                setViewVisibility(R.id.card_header, View.GONE)
+                setViewPadding(R.id.card, 0, 0, 0, 0)
+            } else {
+                setImageViewResource(R.id.card_icon, icon)
+                setInt(R.id.card_icon, "setColorFilter", getColor(R.color.card_secondary))
+            }
+            // Both buttons must fit next to each other, also with very large text.
+            val scale = resources.configuration.fontScale
+            if (scale > 1f) for (button in listOf(R.id.card_mute, R.id.card_stop)) {
+                setTextViewTextSize(button, TypedValue.COMPLEX_UNIT_SP, 17 * minOf(1f, 1.3f / scale))
+                val edge = (14 * resources.displayMetrics.density).toInt()
+                setViewPadding(button, edge, 0, edge, 0)
+            }
+        }
 
     companion object {
         private const val ACTION_START = "start"

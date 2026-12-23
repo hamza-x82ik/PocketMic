@@ -1,0 +1,4 @@
+<!-- The same shape as Stop on the main screen. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="23dp" android:height="23dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:pathData="M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2z" android:fillColor="#FFFFFFFF" />
+</vector>

@@ -1,0 +1,5 @@
+<!-- The notification is dark in both themes, like the lock screen in the design. -->
+<resources>
+    <color name="card">#FF1D1D1F</color>
+    <color name="card_secondary">#FFA8A8AD</color>
+</resources>
