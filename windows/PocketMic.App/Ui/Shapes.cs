@@ -1,9 +1,10 @@
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Drawing.Text;
 
 namespace PocketMic.App.Ui;
 
-internal enum Glyph { Phone, Wifi, Bluetooth, Cable, CallApp }
+internal enum Glyph { Phone, Wifi, Bluetooth, Cable, CallApp, Check, Warning }
 
 internal static class Shapes
 {
@@ -12,6 +13,8 @@ internal static class Shapes
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.Half;
+        // Grey edges on letters. Coloured edges would become visible when a text changes its size.
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
     }
 
     /// <summary>
@@ -94,6 +97,14 @@ internal static class Shapes
                 break;
             case Glyph.CallApp:
                 g.DrawPolygon(pen, [new PointF(4, 5), new(20, 5), new(20, 16), new(11, 16), new(7, 20), new(7, 16), new(4, 16)]);
+                break;
+            case Glyph.Check:
+                g.DrawLines(pen, [new PointF(5, 12.5f), new(9.5f, 17), new(19, 7)]);
+                break;
+            case Glyph.Warning:
+                g.DrawPolygon(pen, [new PointF(12, 4), new(21.2f, 20), new(2.8f, 20)]);
+                g.DrawLine(pen, 12, 10, 12, 14.5f);
+                using (var dot = new SolidBrush(color)) g.FillEllipse(dot, 10.75f, 16.3f, 2.5f, 2.5f);
                 break;
         }
         g.Restore(before);

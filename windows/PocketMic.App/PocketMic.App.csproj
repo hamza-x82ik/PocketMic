@@ -8,13 +8,15 @@
     <Description>PocketMic receiver for Windows</Description>
     <ApplicationIcon>Icons/PocketMic.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <!-- Dark mode support is marked experimental in Windows Forms. -->
-    <NoWarn>$(NoWarn);WFO5001</NoWarn>
+    <!-- WFO5001: dark mode support is marked experimental in Windows Forms.
+         WFO1000 is about the visual designer. These windows are written by hand and never opened in it. -->
+    <NoWarn>$(NoWarn);WFO5001;WFO1000</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Icons/*.ico" LogicalName="%(Filename)%(Extension)" />
     <!-- Draws the windows with sample data. The app itself contains no sample data. -->
     <InternalsVisibleTo Include="PocketMic.Preview" />
+    <InternalsVisibleTo Include="PocketMic.Tests" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../PocketMic.Core/PocketMic.Core.csproj" />

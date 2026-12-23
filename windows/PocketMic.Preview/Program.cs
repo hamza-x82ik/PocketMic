@@ -8,7 +8,7 @@ namespace PocketMic.Preview;
 
 /// <summary>
 /// Saves pictures of the main window with made-up sample values: every state, and every step
-/// of the animations. Usage: PocketMic.Preview (folder) (dark or light)
+/// of the animations. Usage: PocketMic.Preview (folder) (dark or light) [still]
 /// It opens no sound device, no network connection and no settings.
 /// </summary>
 internal static partial class Program
@@ -21,7 +21,7 @@ internal static partial class Program
         string folder = Directory.CreateDirectory(args[0]).FullName, theme = args[1];
         string motion = Directory.CreateDirectory(Path.Combine(folder, "motion")).FullName;
         ApplicationConfiguration.Initialize();
-        Application.SetColorMode(theme == "dark" ? SystemColorMode.Dark : SystemColorMode.Classic);
+        Application.SetColorMode(theme.StartsWith("dark") ? SystemColorMode.Dark : SystemColorMode.Classic);
 
         // This program moves the clock itself, so the pictures do not depend on the speed of the computer.
         double now = 0;
@@ -31,8 +31,18 @@ internal static partial class Program
         using var window = new MicWindow();
         Change(window, ReceiverState.Waiting);
         window.Show();
-        Note($"{theme}: {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}, animations in Windows are {(Motion.Reduced ? "off" : "on")}");
+        Note($"{theme}: {window.DeviceDpi} dpi, text size {Fonts.TextFactor:P0}, {Fonts.Get(TextSize.Status, true, 96).Name}, animations in Windows are {(Motion.Reduced ? "off" : "on")}, contrast theme {SystemInformation.HighContrast}");
         Motion.Forced = true;
+        Samples.SaveAll(window, name => Save(window, Path.Combine(folder, $"{name} {theme}.png")), seconds => { now += seconds * 1000; });
+        SaveMenu(Path.Combine(folder, $"Tray menu {theme}.png"));
+        if (args.Length > 2)
+        {
+            File.WriteAllLines(Path.Combine(folder, $"facts {theme}.txt"), Notes);
+            return;                                          // only the still pictures
+        }
+        window.View.Show(Sample(ReceiverState.Waiting));
+        window.FitHeight();
+        now += 10_000;
 
         void Steps(string name, int ms)
         {
@@ -73,6 +83,20 @@ internal static partial class Program
         File.WriteAllLines(Path.Combine(folder, $"facts {theme}.txt"), Notes);
     }
 
+    private static MainFacts Sample(ReceiverState state) => Samples.Paired with { State = state };
+
+    private static void SaveMenu(string path)
+    {
+        using var menu = new TrayMenu(() => { }, () => { }, () => { });
+        menu.Show(Sample(ReceiverState.Live));
+        menu.Show(20, 20);
+        Application.DoEvents();
+        using var image = new Bitmap(menu.Width, menu.Height);
+        menu.DrawToBitmap(image, menu.ClientRectangle);
+        image.Save(path, ImageFormat.Png);
+        menu.Close();
+    }
+
     private static readonly List<string> Notes = [];
 
     private static void Note(string text)
@@ -86,9 +110,9 @@ internal static partial class Program
     private static void Change(MicWindow window, ReceiverState state)
     {
         _state = state;
-        window.View.Show(new MainFacts(state, "Galaxy A32", false, "CABLE Input", 0));
+        window.View.Show(Sample(state));
         window.FitHeight();
-        window.ShowState(state.ToString().ToLowerInvariant());
+        window.ShowState(Sample(state).IconName);
     }
 
     /// <summary>A sample level: steady while live, nothing otherwise.</summary>

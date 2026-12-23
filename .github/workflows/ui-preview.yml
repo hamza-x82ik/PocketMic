@@ -30,11 +30,33 @@ jobs:
           program=$(find PocketMic.Preview/bin/Release -name PocketMic.Preview.dll)
           dotnet "$program" ../dist/preview dark
           dotnet "$program" ../dist/preview light
+          echo "PROGRAM=$(cygpath -w "$(realpath "$program")")" >> "$GITHUB_ENV"
+      # These three change settings of GitHub's computer, never of a user's.
+      - name: Large text
+        shell: pwsh
+        run: |
+          $key = 'HKCU:\Software\Microsoft\Accessibility'
+          New-Item $key -Force | Out-Null
+          Set-ItemProperty $key TextScaleFactor 200 -Type DWord
+          dotnet $env:PROGRAM dist/preview-text dark still
+          Remove-ItemProperty $key TextScaleFactor
+      - name: A screen with a scale of 150 percent
+        shell: pwsh
+        run: |
+          Set-DisplayResolution 1920 1080 -Force
+          ./tests/tools/set-scale.ps1 -Steps 2
+          dotnet $env:PROGRAM dist/preview-scale dark still
+          ./tests/tools/set-scale.ps1 -Steps 0
+      - name: A contrast theme
+        shell: pwsh
+        run: |
+          ./tests/tools/set-contrast.ps1
+          dotnet $env:PROGRAM dist/preview-contrast dark still
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: ui-preview-windows
-          path: dist/preview
+          path: dist/preview*
 
   phone:
     name: Phone interface tests

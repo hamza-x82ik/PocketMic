@@ -17,7 +17,7 @@ internal static class Scaling
 }
 
 /// <summary>A part of the window that draws itself and knows how high it has to be.</summary>
-internal abstract class Block : Control
+internal abstract class Block : Control, IPart
 {
     protected Block()
     {
@@ -55,7 +55,7 @@ internal abstract class Card : Block
     }
 }
 
-internal enum ButtonLook { Main, Soft, Destructive, Link }
+internal enum ButtonLook { Main, Soft, Destructive, Link, Band }
 
 /// <summary>A real Windows button that only looks different, so keyboard and screen readers work as usual.</summary>
 internal sealed class MicButton : Button
@@ -83,11 +83,16 @@ internal sealed class MicButton : Button
 
     private bool Strong { get; }
 
+    /// <summary>The colours of the status band, for a button that lies on it.</summary>
+    internal Field On { get; set { field = value; Invalidate(); } } = Palette.Current.Idle;
+
+    private bool Round => Look is ButtonLook.Main or ButtonLook.Band;
+
     public override Size GetPreferredSize(Size proposedSize)
     {
         var text = TextRenderer.MeasureText(Text, this.Font(TextSize.Body, Strong), Size.Empty, TextFormatFlags.NoPadding);
-        int side = this.Px(Look switch { ButtonLook.Main => 19, ButtonLook.Link => 6, _ => 15 });
-        return new Size(text.Width + 2 * side, Math.Max(this.Px(Look == ButtonLook.Main ? 38 : 34), text.Height + this.Px(8)));
+        int side = this.Px(Look switch { ButtonLook.Main or ButtonLook.Band => 19, ButtonLook.Link => 6, _ => 15 });
+        return new Size(text.Width + 2 * side, Math.Max(this.Px(Round ? 38 : 34), text.Height + this.Px(8)));
     }
 
     protected override void OnMouseEnter(EventArgs e) { _hover = true; base.OnMouseEnter(e); Invalidate(); }
@@ -112,9 +117,11 @@ internal sealed class MicButton : Button
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        Color behind = Behind(Palette.Current);
+        Color behind = Look == ButtonLook.Band ? On.Back : Behind(Palette.Current);
         double size = _size.Value;
         e.Graphics.Clear(behind);
+        // The band changes its colour slowly. Then so does the space around the button.
+        if (Look == ButtonLook.Band && Parent is StatusBand band) e.Graphics.Clear(behind = band.Shown);
         if (size == 1) DrawButton(e.Graphics, behind);
         else Shapes.Scaled(e.Graphics, ClientRectangle, size, 1, behind, g => DrawButton(g, behind));
     }
@@ -126,6 +133,7 @@ internal sealed class MicButton : Button
         var (back, text) = Look switch
         {
             ButtonLook.Main => (colors.Action, colors.OnAction),
+            ButtonLook.Band => (On.Text, On.Back),
             ButtonLook.Destructive => (colors.Raised, colors.Destructive),
             ButtonLook.Link => (behind, colors.Text),
             _ => (colors.Raised, colors.Text),
@@ -138,7 +146,7 @@ internal sealed class MicButton : Button
         if (!Enabled) (back, text) = (Palette.Mix(behind, back, 0.55), Palette.Mix(behind, text, 0.55));
 
         var area = new RectangleF(0, 0, Width, Height);
-        float radius = this.Px(Look == ButtonLook.Main ? 20 : 8);
+        float radius = this.Px(Round ? 20 : 8);
         if (Look != ButtonLook.Link)
         {
             using var shape = Shapes.Rounded(area, radius);
@@ -150,7 +158,7 @@ internal sealed class MicButton : Button
             float line = Focused ? this.Px(2) : 1;
             area.Inflate(-line / 2, -line / 2);
             using var edge = Shapes.Rounded(area, radius);
-            using var pen = new Pen(Look == ButtonLook.Main && Focused ? colors.Signal : colors.Text, line);
+            using var pen = new Pen(Round && Focused ? colors.Signal : colors.Text, line);
             g.DrawPath(pen, edge);
         }
 

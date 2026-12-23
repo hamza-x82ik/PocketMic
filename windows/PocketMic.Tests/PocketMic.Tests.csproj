@@ -2,6 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <UseWindowsForms>true</UseWindowsForms>
     <!-- The tests have their own short timeouts, so the cancellation token hint is noise. -->
     <NoWarn>$(NoWarn);xUnit1051</NoWarn>
   </PropertyGroup>
@@ -12,6 +13,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../PocketMic.Core/PocketMic.Core.csproj" />
+    <ProjectReference Include="../PocketMic.App/PocketMic.App.csproj" />
     <None Include="../../protocol/fixtures/frames.json" Link="frames.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
