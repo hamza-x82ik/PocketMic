@@ -49,7 +49,7 @@ last, which waits for the disk. The app was not changed.
 | Can old and new versions still pair? | `pocketmic://pair` and the TLS name are unchanged. `fixtures` did not change |
 | Can an old and a new program run at the same time on the PC? | The lock `Local\PocketMic.Receiver` is unchanged |
 | Is the signing program safe? | `android/apk-sign`: refuses debug builds, never overwrites, reads the password from the console and never prints it |
-| Can a debug APK still reach the public? | `.github/workflows/build.yml` now uploads only the unsigned release APK. Older runs may still offer debug APKs until they expire |
+| Can a debug APK still reach the public? | `.github/workflows/build.yml` now uploads only the unsigned release APK. The 40 older debug APKs were deleted from GitHub on 23 December 2026. The owner has all of them, with GitHub's checksums, and can hand them to the reviewer. The workflows on `main` and `fix/codex-audit` still upload one on every push until this branch is merged |
 | Does any text promise a speaker or both directions? | Only README.md and docs/ROADMAP.md name them, as planned |
 
 ## Part 1: not changed by the new interface
