@@ -8,22 +8,31 @@ Branch `feature/native-ui`, based on `1ff1b56` (`fix/codex-audit`). Not merged. 
 | `b9c3131`, `aac3a29` | Windows animations and saving their steps |
 | `ebf19e8`, `ac5502b`, `999df6b` | All phone screens, colour mixing, tests |
 | `6a8a3f9`, `774a58d`, `229f9d0` | All Windows screens, connection with the receiver, corrections |
+| `5eb5df8`, `8b7f7ff` | The card in the notification |
+| `a5c9260` | PocketMic's own page on the lock screen |
+| `9ae6974`, `e1cdff0`, `7d50590` | Corrections of the new lock-screen tests |
 
-Tests and pictures belong to `229f9d0`. Later commits change only documents.
+Tests and pictures belong to `229f9d0`, those of the lock screen to `7d50590`.
 
 ## Not changed
 
 Compare with `git diff 1ff1b56 -- <path>`; each of these is empty:
 
-`android/core`, `android/app/src/androidTest`, `protocol`, `tests/e2e`, `windows/PocketMic.Core`,
-and in the phone app `MicService.kt`, `AudioCapture.kt`, `PairingModel.kt`, `PairingStore.kt`,
-`BluetoothConnector.kt`. No existing test was changed.
+`android/core`, `protocol`, `tests/e2e`, `windows/PocketMic.Core`, and in the phone app
+`AudioCapture.kt`, `PairingModel.kt`, `PairingStore.kt`, `BluetoothConnector.kt`.
+No existing test was changed. `android/app/src/androidTest` only has new files.
+
+`MicService.kt` changed only for the notification, as the owner asked: its look and texts, and
+two more moments at which it is refreshed (the laptop's name is known, another app takes or
+returns the microphone). Its two actions, their commands and everything else are as before.
 
 ## Where to look
 
 | File | Question |
 |---|---|
 | `android/.../MainActivity.kt`, `RealBackend.kt` | Do the screens only show what `MicService` reports? Do Mute and Unmute send fixed values, never "the opposite"? |
+| `android/.../LockActivity.kt` | Can the page be shown without a lock, a session or an open app? Can anything but its buttons be reached? Does every way of unlocking close it? |
+| `MicService.kt`, from `updateNotification` on | Is really only the notification different? |
 | `android/.../ui/HomeStates.kt` | Is every sentence about the microphone true, also while starting and stopping? |
 | `windows/PocketMic.App/MainForm.cs` | Is a saved output never replaced? Is a failed save rolled back? Does hiding the window end pairing and the test? |
 | `windows/PocketMic.App/Ui/MainFacts.cs` | The only place that decides what the window says |

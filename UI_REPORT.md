@@ -1,7 +1,7 @@
 # The new interface: what was built and checked
 
 23 December 2026, branch `feature/native-ui`, based on `1ff1b56`. The tests and pictures
-below belong to `229f9d0`, the last commit that changes a program. Design: package v2.
+below belong to `229f9d0`, those of the lock screen to `7d50590`. Design: package v2.
 
 **Nothing here was checked on a real phone or on the owner's Windows.** The phone screens
 were drawn on a PC with the real app code. The Windows window was drawn on a GitHub
@@ -18,6 +18,9 @@ All names, addresses and levels in the pictures are made-up samples.
 | Phone, pairing | ![](docs/ui/phone-pairing-dark.png) |
 | Phone, light theme and panels | ![](docs/ui/phone-panels-light.png) |
 | Phone, 320 px wide with text of 160 % | ![](docs/ui/phone-large-text.png) |
+| Lock-screen page: design beside a real Android 13 emulator | ![](docs/ui/lock-page-emulator.png) |
+| Notification on the lock screen: design beside the emulator | ![](docs/ui/lock-card-emulator.png) |
+| Both: still muted, closed card, large text | ![](docs/ui/lock-more-emulator.png) |
 | Windows, main window | ![](docs/ui/windows-main-dark.png) |
 | Windows, dialogs, pairing, diagnostics | ![](docs/ui/windows-dialogs-dark.png) |
 | Windows, light theme | ![](docs/ui/windows-light.png) |
@@ -34,7 +37,9 @@ All names, addresses and levels in the pictures are made-up samples.
 | Ready, connecting, live, quiet, too loud, muted, phone call, reconnecting, also while muted, timed out, laptop forgot this phone | Built |
 | Sensitivity, connection, locked while live, laptop address, screen-off help, notifications blocked, microphone denied, forget | Built |
 | Stopping, countdown while reconnecting, laptop output lost, pairing not saved | Only in the previews. The app has no such information, see BACKEND_REQUIREMENTS.md |
-| Permission questions, keypad, lock screen | The real ones of Android. The notification has Mute, Unmute and Stop as before |
+| Lock screen: live, muted, reconnecting, also while muted | Built twice: as PocketMic's own page and as the opened notification |
+| Lock screen: laptop output lost | Not built. The phone does not get this information, see BACKEND_REQUIREMENTS.md |
+| Permission questions, keypad | The real ones of Android |
 
 **Windows, 26 reference pictures**
 
@@ -46,6 +51,20 @@ All names, addresses and levels in the pictures are made-up samples.
 | Message after the first closing, administrator question | The real ones of Windows |
 | Help if Windows blocks PocketMic | A blocked app cannot show it. It is in docs/TROUBLESHOOTING.md |
 | Example voice app, desktop, toolbar, walkthroughs | Not built, as decided |
+
+## Lock screen
+
+- **Page.** It appears if the phone is locked while PocketMic is open and a session is running.
+  It is a separate window with Mute or Unmute, Stop and Unlock. The rest of the app stays behind
+  the lock. Unlock opens Android's own question for the PIN or finger. The page closes when the
+  session ends or the phone is unlocked. Back leads to the normal lock screen. It does not keep
+  the screen on.
+- **Notification.** It is always there during a session. Android shows it closed at first, with
+  the status only. One tap on the small arrow opens it with the two buttons.
+- Both take their words from one place, `ui/SessionCard.kt`.
+- The notification also stays visible, with the laptop's name and the buttons, if private
+  notifications are hidden on the lock screen. Whoever holds the locked phone can press the
+  buttons, as in the design.
 
 ## Animations
 
@@ -67,6 +86,8 @@ browser. In real time the Windows window drew 20 pictures in 400 ms on GitHub's 
 
 | Where | Difference | Why |
 |---|---|---|
+| Phone, notification | A round icon, a small arrow and an indent | Android 12 and newer add them to every notification |
+| Phone, lock-screen page | The date is written in the way of the phone's language, for example "Wednesday, December 23" | It is the real date |
 | Windows | Words have slightly other widths than in the reference pictures | Those were made without the font Segoe UI that HANDOFF.md asks for |
 | Windows | A grey "maximise" sign in the title bar, square corners in the pictures | The real title bar. Windows 11 rounds the corners on normal computers |
 | Windows, set up sound output | An additional button "Choose an output" | Without it, somebody with another virtual cable could not go on |
@@ -82,9 +103,10 @@ browser. In real time the Windows window drew 20 pictures in 400 ms on GitHub's 
 | What | Where | Result |
 |---|---|---|
 | Windows tests, 11 of them new for the window | GitHub | 129 of 129 pass |
-| Phone screens: mute, stop, back, texts, level meter | GitHub and laptop | 15 of 15 pass |
+| Phone screens: mute, stop, back, texts, level meter, lock-screen page | GitHub and laptop | 21 of 21 pass |
 | Phone core (55 tests), Android lint, debug and release app | GitHub | Pass |
 | App on an Android 13 emulator, unchanged tests with the new screens | GitHub | 21 of 21 pass |
+| Lock-screen page and notification on that emulator, locked with a PIN, real taps | GitHub | 11 of 11 pass |
 | Phone code to Windows receiver | GitHub | 6 of 6 pass, simulated sound |
 | Store package installs, starts and uninstalls | GitHub | Pass, test signature only |
 | QR code in the pictures (dark, light, large text, 150 % scale, contrast theme) | Laptop | All 5 readable |
@@ -93,17 +115,25 @@ browser. In real time the Windows window drew 20 pictures in 400 ms on GitHub's 
 What the new tests protect: mute counts one frame after Start; a second tap that arrives
 before the screen has changed stays muted; Stop is there in every state of a session; only real
 sound looks live; the output chooser never picks by itself and Enter never chooses
-loudspeakers; Escape closes every dialog; everything fits into the window.
+loudspeakers; Escape closes every dialog; everything fits into the window. On the locked
+phone: no sound after Mute, also after reconnecting; Stop ends the session; a wrong PIN does not
+unlock; there is no page without a session or if another app was open; nothing but its buttons
+can be pressed; the screen still turns off; buttons keep their size with text of 200 %.
 
 ## Not checked
 
 - Real phone, real laptop, real microphone, camera, Bluetooth.
+- The lock screen of Samsung. It can show notifications differently from the emulator.
+- Unlocking with a finger. The emulator test uses a PIN.
+- The notification on Android 8 to 11, where the card draws its own title line.
 - TalkBack and Narrator. Names and roles are set, but nobody has listened to them.
 - Windows 10. It has no "Segoe UI Variable", so the window then uses "Segoe UI".
 - Several monitors with different scales.
 
 ## Known weaknesses
 
+- The app still says "No lock-screen controls" if notifications are off. That is now only true
+  if another app is open when the phone is locked. The words are those of the design.
 - If the button has already changed from Mute to Unmute, a second tap unmutes. That was
   always so, and the design forbids ignoring taps.
 - "Connection lost" on Windows stays for up to 60 seconds, even if the phone was stopped

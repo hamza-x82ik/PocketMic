@@ -19,6 +19,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - A new interface for both apps with one design: light and dark, large text, contrast
   themes, screen readers, keyboard, and reduced motion. See UI_REPORT.md.
+- A page on the phone's lock screen with the status, Mute, Stop and Unlock, if PocketMic was
+  open when the phone was locked. The notification has a new card with the same buttons.
 - The PC can cancel the test of the microphone path and says for a minute that a
   connection was lost.
 

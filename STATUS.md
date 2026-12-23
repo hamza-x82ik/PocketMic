@@ -17,20 +17,21 @@ That is corrected too. Everything is on the branch `fix/codex-audit` and waits f
 next review. `main` does not contain it yet.
 
 The branch `feature/native-ui` builds on that and adds a new interface for both apps. It
-changes no sound, network or pairing code. Its pictures, tests and open points are in
+changes no sound, network or pairing code. The phone app also has a page of its own on the
+lock screen and a new card in the notification. Its pictures, tests and open points are in
 [UI_REPORT.md](UI_REPORT.md). It also waits for a review.
 
-Results from GitHub Actions on 23 December 2026 for commit `229f9d0` of `feature/native-ui`:
+Results from GitHub Actions on 23 December 2026 for commit `7d50590` of `feature/native-ui`:
 
 | What | Result |
 |---|---|
 | Windows tests | 129 of 129 pass |
-| Phone screens, drawn on a computer | 15 of 15 tests pass |
+| Phone screens, drawn on a computer | 21 of 21 tests pass |
 | Phone core tests | 55 of 55 pass |
 | End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound) |
 | Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |
 | Android app | Compiles, lint passes, debug APK built |
-| App on an Android 13 emulator | 21 of 21 tests pass: pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
+| App on an Android 13 emulator | 32 of 32 tests pass: mute, stop and unlock on a phone locked with a PIN, pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
 | Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
 | Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls on a GitHub machine. Microsoft's certification kit: warning, verdict REVIEW, see docs/STORE.md. **Nothing submitted** |
 | Known flaws in libraries | None found in the NuGet and OSV databases |
@@ -64,7 +65,8 @@ programs are tested only on GitHub's machines for now.
 - [x] Frame assembly, queue, gain, meter maths: auto-tested
 - [x] Capture, foreground service, notification, screen: auto-tested on an emulator
 - [x] Debug APK: built by GitHub Actions
-- [ ] Screen lock, calls, permission changes: pending phone
+- [x] Lock-screen page and notification card: auto-tested on an emulator with a PIN
+- [ ] Screen lock on the real phone, calls, permission changes: pending phone
 
 ## Phase 3: Wi-Fi
 

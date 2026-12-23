@@ -10,6 +10,7 @@
 | "Audio output unavailable" | The chosen output is missing or switched off. Connect or enable it again, or press *Choose output*. Check that CABLE Input is enabled in the Windows sound settings. PocketMic never switches by itself. |
 | "PocketMic is already running" | Look for its icon next to the clock. The window and the console program cannot run together. |
 | "The phone wasn't removed" after *Forget phone* | Another program holds the pairing file. The phone is locked out for now. Press *Forget phone* again before you restart PocketMic. |
+| The lock screen shows the normal clock instead of the PocketMic page | The page only appears if PocketMic was open when you locked the phone. Otherwise use the PocketMic notification: tap its small arrow to see Mute and Stop. |
 | Phone shows "No lock-screen controls" | The microphone works, but Android hides the notification with Mute and Stop. Tap it to allow notifications. |
 | "Audio output in use" on the laptop | Another program has taken the output for itself alone. Close it or choose another output. |
 | Connected and live, but the voice app hears nothing | Select **CABLE Output** in that app. Check Windows Settings, Privacy & security, Microphone. Run *Test microphone path*. |
