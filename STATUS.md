@@ -29,7 +29,7 @@ Results from GitHub Actions on 23 December 2026 for commit `016da58` of `feature
 | Windows tests | 131 of 131 pass |
 | Phone screens, drawn on a computer | 22 of 22 tests pass |
 | Phone core tests | 55 of 55 pass |
-| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). **Not reliable:** 3 of 25 runs of this branch failed, because sound was lost in the first half second. The cause is open, see CODEX_UI_HANDOFF.md |
+| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). **Not reliable:** 4 of 27 runs of this branch failed, because sound was lost in the first half second. The cause is open, see CODEX_UI_HANDOFF.md |
 | Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |
 | Android app | Compiles, lint passes, unsigned release APK built. Debug APKs are no longer offered for download |
 | Update from PocketMic to Duovaaz on the emulator | The paired laptop, its key and the settings stay (both builds with the same test key) |

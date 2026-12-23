@@ -68,13 +68,14 @@ ignored while the phone is locked. Mute, Stop and everything else are as before.
 ## For the audit of the backend: sound lost right after the start
 
 **An open fault. It was first reported here as a single event, which was wrong.** The logs of all
-25 finished end-to-end runs of this branch show three failures of the same kind:
+27 finished end-to-end runs of this branch up to `5c21d1f` show four failures of the same kind:
 
 | Commit | Scenario | Frames missing at the start (10 are allowed, one is 10 ms) |
 |---|---|---|
 | `11c3c5b` | 44.1 kHz | 21 |
 | `9c349de` | 44.1 kHz | 17 |
 | `21ac098` | 48 kHz | 37 |
+| `5c21d1f` | mute and unmute | 18 |
 
 Smaller losses of 1 to 9 frames passed in four more scenarios. `b77f19c` on `fix/codex-audit` dropped 4.
 

@@ -11,6 +11,11 @@ This project follows [Semantic Versioning](https://semver.org/).
 - On the PC, `Install the cable` is now called `Open VB-Audio's website`, because it does only that.
 - GitHub no longer offers debug APKs, only an unsigned release APK that the owner has to sign.
 
+### Fixed
+
+- On a slow phone, the page on the lock screen could appear although the user had left the app
+  with Home just before locking the phone.
+
 ### Added
 
 - A program that signs a phone release with the owner's key without the Android SDK, and a plan
