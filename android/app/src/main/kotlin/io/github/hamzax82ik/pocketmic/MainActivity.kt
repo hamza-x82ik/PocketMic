@@ -70,15 +70,26 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** True after Home or a change to another app, but not when the phone is locked. */
+    private var userLeft = false
+
     override fun onResume() {
         super.onResume()
+        userLeft = false
         still = !ValueAnimator.areAnimatorsEnabled()
         screens.backend?.returned()
+    }
+
+    /** Android calls this just before onPause, and only if the user leaves on purpose. */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        userLeft = true
     }
 
     override fun onPause() {
         screens.backend?.left()
         super.onPause()
-        LockActivity.showIfLocking(this)
+        // On a slow phone the screen can already be off here, although the user pressed Home first.
+        if (!userLeft) LockActivity.showIfLocking(this)
     }
 }
