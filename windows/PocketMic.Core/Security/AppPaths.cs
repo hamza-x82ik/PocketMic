@@ -54,7 +54,8 @@ public static class AppPaths
         {
             // Only our own names: "settings.json.0123….tmp", and "settings.json.tmp" from older versions.
             string name = Path.GetFileName(file);
-            if (!name.StartsWith("settings.json.") && !name.StartsWith("device.json.") && !name.StartsWith("identity.bin.")) continue;
+            string[] ours = ["settings.json.", "device.json.", "device.revoked.", "identity.bin."];
+            if (!ours.Any(name.StartsWith)) continue;
             try { File.Delete(file); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         }

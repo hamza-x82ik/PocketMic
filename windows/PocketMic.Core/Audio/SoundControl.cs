@@ -19,6 +19,7 @@ public sealed class SoundControl(PlaybackPipeline pipeline, IAudioOutput output)
         TestLease? interrupted;
         lock (_lock)
         {
+            if (_closed) return;                     // accepted in the last moment before the program quits
             interrupted = EndTestLocked();
             _session = buffer;
             pipeline.Attach(buffer);

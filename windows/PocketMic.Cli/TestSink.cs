@@ -76,6 +76,7 @@ internal sealed class TestSink : IAudioOutput
             {
                 n = _rows++,
                 state = state.ToString(),
+                rate = s?.SampleRate ?? 0,
                 frames = s?.Frames ?? 0,
                 missing = s?.MissingFrames ?? 0,
                 depthMs = Math.Round(s?.Buffer.DepthMs ?? 0, 1),
