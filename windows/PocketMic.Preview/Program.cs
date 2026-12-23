@@ -31,7 +31,8 @@ internal static partial class Program
         using var window = new MicWindow();
         Change(window, ReceiverState.Waiting);
         window.Show();
-        Console.WriteLine($"{theme}: {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}, animations {(Motion.Reduced ? "off" : "on")}");
+        Note($"{theme}: {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}, animations in Windows are {(Motion.Reduced ? "off" : "on")}");
+        Motion.Forced = true;
 
         void Steps(string name, int ms)
         {
@@ -62,6 +63,22 @@ internal static partial class Program
 
         Motion.Now = realClock;
         MeasureFrames(window);
+
+        // With animations off in Windows, the new status must be there at once.
+        Motion.Forced = false;
+        now = 0;
+        Motion.Now = () => now;
+        Change(window, ReceiverState.Muted);
+        Save(window, Path.Combine(motion, $"no-animations {theme} 000.png"));
+        File.WriteAllLines(Path.Combine(folder, $"facts {theme}.txt"), Notes);
+    }
+
+    private static readonly List<string> Notes = [];
+
+    private static void Note(string text)
+    {
+        Notes.Add(text);
+        Console.WriteLine(text);
     }
 
     private static ReceiverState _state;
@@ -95,12 +112,15 @@ internal static partial class Program
             Thread.Sleep(1);
         }
         double longest = painted.Zip(painted.Skip(1), (a, b) => b - a).DefaultIfEmpty(0).Max();
-        Console.WriteLine($"Real time: {painted.Count} frames in {Motion.StatusMs} ms, longest gap {longest:F0} ms");
+        Note($"Real time: {painted.Count} frames in {Motion.StatusMs} ms, longest gap {longest:F0} ms");
     }
 
     /// <summary>The window draws itself into the picture, with its title bar and without anything behind it.</summary>
     private static void Save(Form window, string path)
     {
+        window.Refresh();
+        Application.DoEvents();
+        _ = DwmFlush();                                      // wait until Windows has the new picture
         using var image = new Bitmap(window.Width, window.Height);
         using (var g = Graphics.FromImage(image))
         {
@@ -119,6 +139,9 @@ internal static partial class Program
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Edges { public int Left, Top, Right, Bottom; }
+
+    [LibraryImport("dwmapi.dll")]
+    private static partial int DwmFlush();
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmGetWindowAttribute(nint window, int attribute, out Edges value, int size);

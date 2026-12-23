@@ -133,7 +133,11 @@ internal static partial class Motion
     /// <summary>Time in milliseconds. The preview program replaces it, so that it can save every single step.</summary>
     public static Func<double> Now { get; set; } = () => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
 
-    public static bool Reduced => !SystemParametersInfo(0x1042, 0, out int on, 0) || on == 0;     // SPI_GETCLIENTAREAANIMATION
+    /// <summary>True if the user has turned animations off in Windows, under Accessibility, Visual effects.</summary>
+    public static bool Reduced => Forced is { } forced ? !forced : !SystemParametersInfo(0x1042, 0, out int on, 0) || on == 0;   // SPI_GETCLIENTAREAANIMATION
+
+    /// <summary>Only for the preview program: draws with or without animations, whatever the setting of the computer is.</summary>
+    public static bool? Forced { get; set; }
 
     /// <summary>The curve 0.32, 0.72, 0, 1 from the design. Both values go from 0 to 1.</summary>
     public static double Ease(double time)
