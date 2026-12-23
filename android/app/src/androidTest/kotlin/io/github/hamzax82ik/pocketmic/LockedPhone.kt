@@ -31,11 +31,11 @@ import org.junit.Rule
  *
  * Only for an emulator: the PIN of the device is replaced. The build job runs these tests on their own.
  */
-abstract class LockedPhone {
+abstract class LockedPhone(notificationsAllowed: Boolean = true) {
     @get:Rule
     val permissions: GrantPermissionRule = GrantPermissionRule.grant(
         Manifest.permission.RECORD_AUDIO,
-        *(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()),
+        *(if (notificationsAllowed && Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.POST_NOTIFICATIONS) else emptyArray()),
     )
 
     protected val context: Context = ApplicationProvider.getApplicationContext()
@@ -71,6 +71,8 @@ abstract class LockedPhone {
         unlockWithoutPin()
         shell("settings put global stay_on_while_plugged_in 0")
         shell("settings put system screen_off_timeout 60000")
+        shell("settings put secure lock_screen_show_notifications 1")
+        showDetailsOnTheLockScreen(true)
         shell("locksettings set-pin $PIN")
         until("the PIN") { keyguard.isDeviceSecure }
         assertTrue(store.save(PairedLaptop("HP ZBook", listOf("127.0.0.1"), laptop.port, LaptopIdentity.fingerprint, "secret", null)))
@@ -84,6 +86,7 @@ abstract class LockedPhone {
         unlockWithoutPin()
         shell("input keyevent KEYCODE_HOME")
         shell("settings put system font_scale 1.0")
+        shell("settings put system user_rotation 0")
         MicService.openMicrophone = { rates, noiseSuppression -> AudioCapture.open(rates, noiseSuppression) }
         laptop.close()
         store.forget()
@@ -93,6 +96,13 @@ abstract class LockedPhone {
         shell("input keyevent KEYCODE_WAKEUP")
         shell("wm dismiss-keyguard")
         until("the unlocked phone") { !keyguard.isKeyguardLocked }
+    }
+
+    protected fun unlockForTheNextRound() {
+        shell("locksettings clear --old $PIN")
+        unlockWithoutPin()
+        shell("locksettings set-pin $PIN")
+        until("the PIN") { keyguard.isDeviceSecure }
     }
 
     // ---------- The phone ----------
@@ -114,6 +124,49 @@ abstract class LockedPhone {
         MicService.start(context)
         until("live") { MicService.state.value is SessionState.Live }
         until("sound") { audioFrames() > 20 }
+    }
+
+    /** Android's own setting: show the contents of notifications on the lock screen, or hide them. */
+    protected fun showDetailsOnTheLockScreen(show: Boolean) {
+        shell("settings put secure lock_screen_allow_private_notifications ${if (show) 1 else 0}")
+    }
+
+    protected fun enterPin(pin: String) {
+        shell("input text $pin")
+        shell("input keyevent KEYCODE_ENTER")
+    }
+
+    protected fun assertLaptopIsNotNamed() {
+        val found = visible().filter { "ZBook" in it.text?.toString().orEmpty() + it.contentDescription?.toString().orEmpty() }
+        assertTrue("the laptop's name is on the screen: ${found.map { it.words() }}", found.isEmpty())
+    }
+
+    /**
+     * Taps Unmute on the locked phone. Without the right PIN the microphone must stay muted. With it,
+     * the phone is unlocked and the sound comes back.
+     */
+    protected fun checkUnmuteNeedsThePin() {
+        tap("Unmute")
+        until("Android's question") { !shows("Unmute") }
+        Thread.sleep(1000)
+        assertStillMuted("without a PIN")
+        enterPin("9999")
+        Thread.sleep(1500)
+        assertStillMuted("with a wrong PIN")
+        MicService.setMuted(context, false)                // the command itself, without any button
+        Thread.sleep(500)
+        assertStillMuted("by the command")
+
+        enterPin(PIN)
+        until("the unlocked phone") { !keyguard.isKeyguardLocked }
+        until("live") { MicService.state.value is SessionState.Live }
+        assertSound()
+    }
+
+    private fun assertStillMuted(how: String) {
+        assertTrue("the phone was unlocked $how", keyguard.isDeviceLocked)
+        assertTrue("unmuted $how", MicService.muted.value && MicService.state.value is SessionState.Muted)
+        assertSilence()
     }
 
     protected fun lock() {

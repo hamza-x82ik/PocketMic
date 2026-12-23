@@ -25,7 +25,7 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The first needs a denied permission, the others change the PIN of the device. The build job runs them separately.
         testInstrumentationRunnerArguments["notClass"] =
-            listOf("NotificationsOffTest", "NotificationCardTest", "LockPageTest").joinToString(",") { "io.github.hamzax82ik.pocketmic.$it" }
+            listOf("NotificationsOffTest", "NotificationCardTest", "LockPageTest", "LockPageWithoutNotificationsTest").joinToString(",") { "io.github.hamzax82ik.pocketmic.$it" }
     }
 
     signingConfigs {

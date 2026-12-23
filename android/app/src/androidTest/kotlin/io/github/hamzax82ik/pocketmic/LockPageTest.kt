@@ -31,13 +31,8 @@ class LockPageTest : LockedPhone() {
         assertTrue("the phone was unlocked", keyguard.isKeyguardLocked)
     }
 
-    private fun enterPin(pin: String) {
-        shell("input text $pin")
-        shell("input keyevent KEYCODE_ENTER")
-    }
-
     @Test
-    fun thePageMutesUnmutesAndStops() {
+    fun thePageMutesAndStops() {
         lockInsideTheApp()
         assertTrue(keyguard.isKeyguardLocked)
         waitFor("Mic is live")
@@ -46,6 +41,13 @@ class LockPageTest : LockedPhone() {
         checkButtons("Mute", "Stop", "Unlock")
         assertEquals("all that can be pressed", setOf("Mute", "Stop", "Unlock"), buttons())
         screenshot("page-live")
+
+        laptop.goOffline()
+        waitFor("Reconnecting")
+        screenshot("page-reconnecting")
+        laptop.comeBack()
+        until("live", 20) { MicService.state.value is SessionState.Live }
+        waitFor("Mic is live")
 
         tap("Mute")
         until("the muted state") { MicService.state.value is SessionState.Muted }
@@ -62,15 +64,48 @@ class LockPageTest : LockedPhone() {
         assertTrue("muted in the second HELLO", laptop.hellos.last().muted)
         assertSilence()
 
-        tap("Unmute")
-        until("live") { MicService.state.value is SessionState.Live }
-        assertSound()
-        laptop.goOffline()
-        waitFor("Reconnecting")
-        screenshot("page-reconnecting")
-        laptop.comeBack()
-        until("live", 20) { MicService.state.value is SessionState.Live }
+        tap("Stop")
+        assertStopped()
+        assertLockedWithoutThePage()
+    }
 
+    @Test
+    fun unmuteOnThePageNeedsThePin() {
+        lockInsideTheApp()
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        checkUnmuteNeedsThePin()
+        waitFor("Sensitivity")
+        assertFalse("the page is still there", shows("Unlock"))
+    }
+
+    @Test
+    fun thePageHidesTheLaptopIfDetailsAreHidden() {
+        showDetailsOnTheLockScreen(false)
+        lockInsideTheApp()
+        waitFor("Sending to your laptop")
+        assertLaptopIsNotNamed()
+        checkButtons("Mute", "Stop", "Unlock")
+        screenshot("page-private")
+        // Changing the setting counts the next time the page appears.
+        showDetailsOnTheLockScreen(true)
+        lock()
+        wake()
+        waitFor("Sending to HP ZBook")
+    }
+
+    @Test
+    fun muteAndStopStayReachableWhenThePhoneIsTurned() {
+        lockInsideTheApp()
+        shell("settings put system accelerometer_rotation 0")
+        shell("settings put system user_rotation 1")
+        until("the turned page") { shows("Stop") && all("Stop").first().place().right > 0 && context.resources.displayMetrics.let { it.widthPixels > it.heightPixels } }
+        checkButtons("Mute", "Stop")
+        screenshot("page-turned")
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        assertSilence()
+        waitFor("Unmute")
         tap("Stop")
         assertStopped()
         assertLockedWithoutThePage()
@@ -162,10 +197,7 @@ class LockPageTest : LockedPhone() {
             tap("Stop")
             assertStopped()
             assertLockedWithoutThePage()
-            shell("locksettings clear --old $PIN")
-            shell("wm dismiss-keyguard")
-            until("the unlocked phone") { !keyguard.isKeyguardLocked }
-            shell("locksettings set-pin $PIN")
+            unlockForTheNextRound()
         }
     }
 }

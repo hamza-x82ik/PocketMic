@@ -39,6 +39,13 @@ class NotificationCardTest : LockedPhone() {
         waitFor("Sending to HP ZBook")
         screenshot("card-live")
 
+        laptop.goOffline()
+        waitFor("Reconnecting")
+        screenshot("card-reconnecting")
+        laptop.comeBack()
+        until("live", 20) { MicService.state.value is SessionState.Live }
+        waitFor("Mic is live")
+
         tap("Mute")
         until("the muted state") { MicService.state.value is SessionState.Muted }
         assertSilence()
@@ -55,19 +62,52 @@ class NotificationCardTest : LockedPhone() {
         assertTrue("muted in the second HELLO", laptop.hellos.last().muted)
         assertSilence()
 
-        tap("Unmute")
-        until("live") { MicService.state.value is SessionState.Live }
-        assertSound()
-        laptop.goOffline()
-        waitFor("Reconnecting")
-        screenshot("card-reconnecting")
-        laptop.comeBack()
-        until("live", 20) { MicService.state.value is SessionState.Live }
-
         tap("Stop")
         assertStopped()
-        until("the card to go") { !shows("Mic is live") }
+        until("the card to go") { !shows("Stop") }
         assertTrue("the phone was unlocked", keyguard.isKeyguardLocked)
+    }
+
+    @Test
+    fun unmuteInTheCardNeedsThePin() {
+        lockOutsideTheApp()
+        openCard()
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        checkUnmuteNeedsThePin()
+    }
+
+    @Test
+    fun theCardHidesTheLaptopIfDetailsAreHidden() {
+        showDetailsOnTheLockScreen(false)
+        for (scale in listOf("1.0", "2.0")) {
+            shell("settings put system font_scale $scale")
+            Thread.sleep(1500)
+            lockOutsideTheApp()
+            assertLaptopIsNotNamed()
+            checkButtons("Mute", "Stop")
+            screenshot("card-private-text-$scale")
+            tap("Mute")
+            until("the muted state") { MicService.state.value is SessionState.Muted }
+            assertSilence()
+            waitFor("Muted")
+            assertLaptopIsNotNamed()
+            checkButtons("Unmute", "Stop")
+            screenshot("card-private-muted-text-$scale")
+            tap("Stop")
+            assertStopped()
+            assertTrue("the phone was unlocked", keyguard.isKeyguardLocked)
+            unlockForTheNextRound()
+        }
+    }
+
+    @Test
+    fun unmuteInTheCardWithoutDetailsNeedsThePin() {
+        showDetailsOnTheLockScreen(false)
+        lockOutsideTheApp()
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        checkUnmuteNeedsThePin()
     }
 
     @Test
@@ -89,10 +129,7 @@ class NotificationCardTest : LockedPhone() {
             laptop.comeBack()
             tap("Stop")
             assertStopped()
-            shell("locksettings clear --old $PIN")
-            shell("wm dismiss-keyguard")
-            until("the unlocked phone") { !keyguard.isKeyguardLocked }
-            shell("locksettings set-pin $PIN")
+            unlockForTheNextRound()
         }
     }
 
