@@ -20,6 +20,11 @@ object MicIcons {
     val Wifi = icon("M3 9.5a13 13 0 0 1 18 0M6.3 13a8 8 0 0 1 11.4 0M9.5 16.5a3.6 3.6 0 0 1 5 0" + circle(12f, 19.5f, .6f))
     val Bluetooth = icon("M6.5 7.5l11 9L12 21V3l5.5 4.5-11 9")
     val Forward = icon("M9 5l7 7-7 7")
+    val Back = icon("M15 5l-7 7 7 7")
+    val Close = icon("M6 6l12 12M18 6L6 18")
+    val Warning = icon("M12 4L2.8 20h18.4zM12 10v4.5M12 17.4v.1")
+    val Bell = icon("M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4")
+    val Lock = icon(roundedBox(5f, 11f, 14f, 9f, 2f) + "M8 11V8a4 4 0 0 1 8 0v3")
 
     private fun circle(x: Float, y: Float, r: Float) = "M${x - r} ${y}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0z"
 

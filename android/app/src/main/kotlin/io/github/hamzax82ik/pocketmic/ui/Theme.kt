@@ -43,6 +43,12 @@ class MicColors(
     val signal: Color,
     val onSignal: Color,
     val destructive: Color,
+    /** Symbols that warn, on a dark or light card. */
+    val warning: Color,
+    /** The background of a panel, the answers to choose from, and the buttons on it. */
+    val panel: Color,
+    val panelChoice: Color,
+    val panelRaised: Color,
     /** The Unmute button. Quieter than Stop on purpose. */
     val quiet: Color,
     val switchOff: Color,
@@ -70,6 +76,10 @@ val DarkMicColors = MicColors(
     signal = Color(0xFF5CC4B3),
     onSignal = Color(0xFF04231F),
     destructive = Color(0xFFFF9D8F),
+    warning = Color(0xFFF0A93B),
+    panel = Color(0xFF2C2C2E),
+    panelChoice = Color(0xFF2C2C2E),
+    panelRaised = Color(0xFF3A3A3D),
     quiet = Color(0xFF3A3A3D),
     switchOff = Color(0xFF55555A),
     idle = Field(Color(0xFF1D1D1F), Color(0xFFF5F5F7)),
@@ -92,6 +102,10 @@ val LightMicColors = MicColors(
     signal = Color(0xFF0A7A6E),
     onSignal = Color.White,
     destructive = Color(0xFFB02A1C),
+    warning = Color(0xFF885300),
+    panel = Color(0xFFFFFFFF),
+    panelChoice = Color(0xFFF5F5F7),
+    panelRaised = Color(0xFFE8E8ED),
     quiet = Color(0xFFD6D6DB),
     switchOff = Color(0xFFC3C3C9),
     idle = Field(Color(0xFFFFFFFF), Color(0xFF1D1D1F)),
@@ -124,6 +138,9 @@ object Motion {
     val Curve = CubicBezierEasing(0.32f, 0.72f, 0f, 1f)
     const val STATUS_MS = 400
     const val PRESS_MS = 180
+    const val PANEL_MS = 420
+    const val SWITCH_MS = 280
+    const val STRETCH_MS = 200
 }
 
 val LocalMicColors = staticCompositionLocalOf { DarkMicColors }

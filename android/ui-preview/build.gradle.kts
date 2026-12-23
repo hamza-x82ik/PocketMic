@@ -3,7 +3,6 @@
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
-    application
 }
 
 // The same files that the app uses. They contain no Android code.
@@ -13,14 +12,27 @@ val system = System.getProperty("os.name").lowercase()
 val desktop = if ("windows" in system) "windows-x64" else if ("mac" in system) "macos-arm64" else "linux-x64"
 
 dependencies {
+    implementation(project(":core"))
     implementation("org.jetbrains.compose.desktop:desktop-jvm-$desktop:${libs.versions.composeDesktop.get()}")
     implementation("org.jetbrains.compose.material3:material3-desktop:${libs.versions.composeDesktop.get()}")
     testImplementation(libs.junit)
 }
 
-application { mainClass = "PreviewKt" }
+// One program per shape, so that they can run at the same time: gradlew :ui-preview:pictures --parallel
+val pictures by tasks.registering
+for (shape in listOf("dark", "light", "320x700 text 160", "landscape")) {
+    val draw = tasks.register<JavaExec>("draw" + shape.filter { it.isLetterOrDigit() }.replaceFirstChar(Char::uppercase)) {
+        classpath = sourceSets["main"].runtimeClasspath
+        mainClass = "PreviewKt"
+        workingDir = rootDir
+        args(layout.buildDirectory.dir("screens").get().asFile.path, shape)
+    }
+    pictures { dependsOn(draw) }
+}
 
-tasks.named<JavaExec>("run") {
+// Opens the same screens in a window to try them: gradlew :ui-preview:tryIt
+tasks.register<JavaExec>("tryIt") {
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass = "TryItKt"
     workingDir = rootDir
-    args(layout.buildDirectory.dir("screens").get().asFile.path)
 }

@@ -1,0 +1,4 @@
+<!-- Without this, the window would be white for a moment before the dark screen appears. -->
+<resources>
+    <style name="Theme.PocketMic" parent="android:Theme.Material.NoActionBar" />
+</resources>

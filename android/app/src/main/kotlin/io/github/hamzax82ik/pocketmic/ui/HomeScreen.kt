@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,23 +22,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,17 +55,6 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
-/** The three everyday states of the main screen. */
-enum class HomeState { Ready, Live, Muted }
-
-/** Everything the main screen shows, as plain values. */
-data class HomeFacts(
-    val state: HomeState,
-    val laptop: String,
-    val bluetooth: Boolean = false,
-    val gainDb: Int = 0,
-)
-
 /** Mute and Unmute are two commands. "Toggle" could unmute somebody who taps twice in a hurry. */
 class HomeActions(
     val start: () -> Unit,
@@ -72,6 +63,8 @@ class HomeActions(
     val stop: () -> Unit,
     val openSensitivity: () -> Unit,
     val openConnection: () -> Unit,
+    val openWarning: () -> Unit,
+    val pairAgain: () -> Unit,
 )
 
 /** The part above scrolls if it has to. The buttons always stay where they are. */
@@ -87,9 +80,9 @@ fun HomeScreen(facts: HomeFacts, levelDb: () -> Float, actions: HomeActions, ins
             Column(
                 Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).height(IntrinsicSize.Min),
             ) {
-                StatusField(facts, levelDb, wide, lying, insets, Modifier.weight(1f))
+                StatusField(facts, levelDb, actions.openWarning, wide, lying, insets, Modifier.weight(1f))
                 Column(Modifier.align(Alignment.CenterHorizontally).windowInsetsPadding(sides).widthIn(max = 560.dp)) {
-                    PathStrip(facts, Modifier.padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 12.dp))
+                    PathStrip(facts.stations, Modifier.padding(start = 14.dp, end = 14.dp, top = 18.dp, bottom = 12.dp))
                     RowGroup(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp)) {
                         SettingRow(MicIcons.Mic, "Sensitivity", decibels(facts.gainDb), actions.openSensitivity)
                         HorizontalDivider(color = colors.hairline)
@@ -107,14 +100,16 @@ fun HomeScreen(facts: HomeFacts, levelDb: () -> Float, actions: HomeActions, ins
                 .widthIn(max = 560.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            when (facts.state) {
-                HomeState.Ready -> PillButton("Start", MicIcons.Mic, ButtonLook.Main, actions.start, Modifier.weight(1f))
-                HomeState.Live -> PillButton("Mute", MicIcons.MicOff, ButtonLook.Main, actions.mute, Modifier.weight(1f))
-                HomeState.Muted -> PillButton(
-                    "Unmute", MicIcons.Mic, ButtonLook.Quiet, actions.unmute, Modifier.weight(1f), spoken = "Muted. Tap to unmute",
-                )
+            val wide = Modifier.weight(1f)
+            when (facts.buttons) {
+                Buttons.Start -> PillButton("Start", MicIcons.Mic, ButtonLook.Main, actions.start, wide, enabled = facts.canStart)
+                Buttons.TryAgain -> PillButton("Try again", MicIcons.Mic, ButtonLook.Main, actions.start, wide, enabled = facts.canStart)
+                Buttons.PairAgain -> PillButton("Pair again", null, ButtonLook.Main, actions.pairAgain, wide)
+                Buttons.Mute -> PillButton("Mute", MicIcons.MicOff, ButtonLook.Main, actions.mute, wide)
+                Buttons.Unmute -> PillButton("Unmute", MicIcons.Mic, ButtonLook.Quiet, actions.unmute, wide, spoken = "Muted. Tap to unmute")
+                Buttons.Busy -> PillButton("Stopping\u2026", MicIcons.Stop, ButtonLook.Quiet, {}, wide, enabled = false)
             }
-            if (facts.state != HomeState.Ready) {
+            if (facts.buttons == Buttons.Mute || facts.buttons == Buttons.Unmute) {
                 PillButton("Stop", MicIcons.Stop, ButtonLook.Outlined, actions.stop, Modifier.widthIn(min = 116.dp))
             }
         }
@@ -125,27 +120,31 @@ fun decibels(value: Int) = (if (value > 0) "+" else if (value < 0) "\u2212" else
 
 // ---------- The coloured status field ----------
 
+fun MicColors.field(tone: Tone) = when (tone) {
+    Tone.Idle -> idle
+    Tone.Live -> live
+    Tone.Muted -> muted
+    Tone.Attention -> attention
+}
+
 @Composable
 private fun StatusField(
-    facts: HomeFacts, levelDb: () -> Float, screenWidth: Dp, lying: Boolean, insets: WindowInsets, modifier: Modifier,
+    facts: HomeFacts, levelDb: () -> Float, openWarning: () -> Unit, screenWidth: Dp, lying: Boolean, insets: WindowInsets, modifier: Modifier,
 ) {
     val colors = LocalMicColors.current
     val type = LocalMicType.current
     val still = LocalReducedMotion.current
-    val (target, word, detail) = when (facts.state) {
-        HomeState.Ready -> Triple(colors.idle, "Ready", "Mic off. Tap Start to send your voice to ${facts.laptop}.")
-        HomeState.Live -> Triple(colors.live, "Live", "Your voice is going to ${facts.laptop}.")
-        HomeState.Muted -> Triple(colors.muted, "Muted", "No voice being sent. The mic stays ready until you tap Stop.")
-    }
+    val target = colors.field(facts.tone)
     val background by animateColorAsState(
         target.background, if (still) snap() else tween(Motion.STATUS_MS, easing = Motion.Curve),
     )
     val field = Field(background, target.content)
-    val meter = rememberMeter(facts.state == HomeState.Live, levelDb)
+    val meter = rememberMeter(facts.metering, levelDb)
+    val dark = facts.tone == Tone.Attention                 // the light meter colours do not show on yellow
 
     val picture: @Composable (Modifier) -> Unit = {
         MicMeter(
-            meter, field, colors.meter, colors.nearClipping, crossedOut = facts.state == HomeState.Muted,
+            meter, field, if (dark) field.content else colors.meter, if (dark) DARK_CLIPPING else colors.nearClipping, crossedOut = facts.crossedOut,
             it.width(if (largeText()) 84.dp else 112.dp),
         )
     }
@@ -154,15 +153,25 @@ private fun StatusField(
             Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            StatusWord(word, field, screenWidth)
+            StatusWord(facts.word, facts.tone, field, screenWidth)
             BalancedText(
-                detail, type.body, field.content.copy(alpha = 0.92f), Modifier.padding(top = 8.dp).widthIn(max = 357.dp), minLines = 2,
+                facts.sentence, type.body, field.content.copy(alpha = 0.92f), Modifier.padding(top = 8.dp).widthIn(max = 357.dp), minLines = 2,
             )
         }
         // Always reserved, so the word above never moves when a warning appears.
-        Box(Modifier.padding(top = 4.dp).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-            if (meter.tooLoud) Text("Too loud. Lower Sensitivity.", style = type.supportingStrong, color = field.content)
-        }
+        Box(Modifier.padding(top = 4.dp).heightIn(min = 48.dp), contentAlignment = Alignment.Center) { FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            val warning = facts.warning
+            when {
+                facts.stillMuted -> Tag(MicIcons.MicOff, "Still muted", field)
+                meter.tooLoud -> Tag(MicIcons.Warning, "Too loud. Lower Sensitivity.", field)
+                warning != null -> WarningChip(warning.icon, warning.title, warning.spoken, field, openWarning)
+                else -> meter.hint?.let { Text(it, style = type.supporting, color = field.content, textAlign = TextAlign.Center) }
+            }
+            facts.note?.let { Text(it, style = type.supporting, color = field.content) }
+        } }
     }
 
     Column(
@@ -189,17 +198,24 @@ private fun StatusField(
     }
 }
 
+private val DARK_CLIPPING = Color(0xFF7D1800)
+
 @Composable
-private fun StatusWord(word: String, field: Field, screenWidth: Dp) {
-    val still = LocalReducedMotion.current
-    val arrival = remember { Animatable(1f) }
-    var shown by remember { mutableStateOf(word) }
-    LaunchedEffect(word) {
-        if (word == shown || still) return@LaunchedEffect
-        shown = word
-        arrival.snapTo(0f)
-        arrival.animateTo(1f, tween(Motion.STATUS_MS, easing = Motion.Curve))
+private fun Tag(icon: ImageVector, label: String, field: Field) {
+    Row(Modifier.heightIn(min = 48.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Icon(icon, null, Modifier.size(20.dp), tint = field.content)
+        Text(label, style = LocalMicType.current.supportingStrong, color = field.content)
     }
+}
+
+/** With a new colour, the word fades in and grows a little. New words on the same colour simply appear. */
+@Composable
+private fun StatusWord(word: String, tone: Tone, field: Field, screenWidth: Dp) {
+    val still = LocalReducedMotion.current
+    val shown = remember { arrayOfNulls<Tone>(1) }
+    // A new one starts at 0 in the same moment as the new word, so the word never flashes.
+    val arrival = remember(tone) { Animatable(if (shown[0] == null || still) 1f else 0f).also { shown[0] = tone } }
+    LaunchedEffect(arrival) { arrival.animateTo(1f, tween(Motion.STATUS_MS, easing = Motion.Curve)) }
     // Large, but the longest word still has to fit on a narrow phone with large text.
     val size = with(LocalDensity.current) { min(min(56.sp.toDp(), 60.dp), screenWidth * 0.14f).toSp() }
     Text(
@@ -213,50 +229,35 @@ private fun StatusWord(word: String, field: Field, screenWidth: Dp) {
     )
 }
 
-/** Above this, side by side does not fit anymore. */
-@Composable
-private fun largeText() = LocalDensity.current.fontScale > 1.2f
-
 // ---------- The way to the laptop ----------
 
-private class Station(val icon: ImageVector, val look: NodeLook, val name: String, val state: String, val soundArrives: Boolean = false)
-
-private fun stations(facts: HomeFacts): List<Station> {
-    val live = facts.state == HomeState.Live
-    val muted = facts.state == HomeState.Muted
-    return listOf(
-        Station(
-            if (muted) MicIcons.MicOff else MicIcons.Mic,
-            if (live) NodeLook.Flowing else if (muted) NodeLook.Muted else NodeLook.Off,
-            "Phone mic", if (live) "On" else if (muted) "Muted" else "Off",
-        ),
-        Station(
-            if (facts.bluetooth) MicIcons.Bluetooth else MicIcons.Wifi,
-            if (live) NodeLook.Flowing else if (muted) NodeLook.Ready else NodeLook.Off,
-            if (facts.bluetooth) "Bluetooth" else "Wi-Fi", if (live || muted) "Connected" else "Not in use", live,
-        ),
-        Station(
-            MicIcons.Laptop, if (live) NodeLook.Flowing else NodeLook.Off,
-            facts.laptop, if (live) "Receiving" else if (muted) "No voice sent" else "Remembered", live,
-        ),
-    )
-}
-
 @Composable
-private fun PathStrip(facts: HomeFacts, modifier: Modifier) {
+private fun PathStrip(stations: List<Station>, modifier: Modifier) {
     val colors = LocalMicColors.current
     val type = LocalMicType.current
-    val stations = stations(facts)
     if (largeText()) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for (station in stations) Row(Modifier.readAs("${station.name}, ${station.state}"), verticalAlignment = Alignment.CenterVertically) {
+            stations.forEachIndexed { i, station -> Row(
+                Modifier.readAs("${station.name}, ${station.state}").drawBehind {
+                    if (i == 0) return@drawBehind
+                    // A short piece between the two circles.
+                    val thick = 3.dp.toPx()
+                    val x = 20.dp.toPx()
+                    drawLine(
+                        if (station.soundArrives) colors.signal else colors.outline,
+                        Offset(x, -11.dp.toPx()), Offset(x, 1.dp.toPx()), thick,
+                        pathEffect = if (station.soundArrives) null else PathEffect.dashPathEffect(floatArrayOf(thick, thick)),
+                    )
+                },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 NodeCircle(station.icon, station.look)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(station.name, style = type.supportingStrong, color = colors.text)
                     Text(station.state, style = type.supporting, color = colors.secondary)
                 }
-            }
+            } }
         }
         return
     }

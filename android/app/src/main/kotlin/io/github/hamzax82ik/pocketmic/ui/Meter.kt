@@ -1,6 +1,8 @@
 package io.github.hamzax82ik.pocketmic.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -36,6 +38,15 @@ class MeterBallistics {
         private set
     private var hold = 0f
     private var loud = 0f
+    private var quiet = 0f
+    private var silent = 0f
+
+    /** Said after three seconds without anything louder. It comes from the measured level only. */
+    val hint get() = when {
+        silent > 3 -> "No sound picked up. Check nothing covers the mic."
+        quiet > 3 -> "Quiet right now"
+        else -> null
+    }
 
     val nearClipping get() = level > NEAR_CLIPPING
 
@@ -43,8 +54,14 @@ class MeterBallistics {
     val tooLoud get() = loud > 0
 
     fun step(db: Float, seconds: Float) {
-        // Nothing is being sent. Old speech must not stay on the screen.
-        if (db <= NOTHING) return reset()
+        if (db <= NOTHING) {
+            // Nothing is being sent. Old speech must not stay on the screen.
+            val waited = silent + seconds
+            reset()
+            quiet = waited
+            silent = waited
+            return
+        }
         val target = db.coerceIn(FLOOR, 0f)
         level = if (target > level) target else maxOf(target, level - 24 * seconds)
         if (level >= peak) {
@@ -55,6 +72,8 @@ class MeterBallistics {
             if (hold < 0) peak = maxOf(FLOOR, peak - 40 * seconds)
         }
         loud = if (target > NEAR_CLIPPING) 1.5f else loud - seconds
+        quiet = if (db > QUIET) 0f else quiet + seconds
+        silent = if (db > SILENT) 0f else silent + seconds
     }
 
     fun reset() {
@@ -62,12 +81,16 @@ class MeterBallistics {
         peak = FLOOR
         hold = 0f
         loud = 0f
+        quiet = 0f
+        silent = 0f
     }
 
     companion object {
         const val FLOOR = -60f
         const val NEAR_CLIPPING = -3f
         const val NOTHING = -90f
+        private const val QUIET = -50f
+        private const val SILENT = -80f
 
         /** -60 dB is an empty meter and 0 dB a full one. */
         fun fraction(db: Float) = ((db - FLOOR) / -FLOOR).coerceIn(0f, 1f)
@@ -85,11 +108,15 @@ class MeterState {
     var tooLoud by mutableStateOf(false)
         private set
 
+    var hint by mutableStateOf<String?>(null)
+        private set
+
     internal fun show(from: MeterBallistics) {
         level = MeterBallistics.fraction(from.level)
         peak = MeterBallistics.fraction(from.peak)
         nearClipping = from.nearClipping
         tooLoud = from.tooLoud
+        hint = from.hint
     }
 }
 
@@ -152,4 +179,26 @@ private fun DrawScope.slashPoint(x: Float, y: Float): Offset {
     val side = 20.dp.toPx()
     val edge = 4.dp.toPx()
     return Offset(-side + x * (size.width + 2 * side), -edge + y * (size.height + 2 * edge))
+}
+
+/** The same meter as a long bar, for the Sensitivity panel. */
+@Composable
+fun BarMeter(meter: MeterState, modifier: Modifier = Modifier) {
+    val colors = LocalMicColors.current
+    Canvas(modifier.fillMaxWidth().height(14.dp).semantics { contentDescription = "Phone microphone level, minus 60 to 0 decibels" }) {
+        val shape = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size), CornerRadius(size.height / 2))) }
+        fun bars(color: Color) {
+            var x = 0f
+            while (x < size.width) {
+                drawRect(color, Offset(x, 0f), Size(7.dp.toPx(), size.height))
+                x += 10.dp.toPx()
+            }
+        }
+        clipPath(shape) {
+            bars(colors.text.copy(alpha = 0.22f))
+            clipRect(right = size.width * meter.level) { bars(if (meter.nearClipping) colors.warning else colors.signal) }
+            val line = 3.dp.toPx()
+            if (meter.peak > 0.02f) drawRect(colors.text, Offset(size.width * meter.peak - line, 0f), Size(line, size.height))
+        }
+    }
 }

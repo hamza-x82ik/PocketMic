@@ -1,0 +1,5 @@
+<!-- The names MicService uses for the notification. They now stand for the supplied status icons. -->
+<resources>
+    <item name="ic_mic" type="drawable">@drawable/ic_stat_pocketmic</item>
+    <item name="ic_mic_off" type="drawable">@drawable/ic_stat_pocketmic_muted</item>
+</resources>
