@@ -1,4 +1,6 @@
-# PocketMic
+# Duovaaz
+
+*Duo* + *awaaz* (آواز, Urdu for voice or sound).
 
 Use your Android phone as a wireless microphone for a Windows PC, over your own
 Wi-Fi, a phone hotspot or Bluetooth. No account, no cloud, no internet needed.
@@ -17,7 +19,7 @@ The pictures show the real screens with made-up sample data, not a running conne
 ## Why
 
 A laptop microphone breaks, and the usual phone-as-microphone apps work on the
-first day and fail on the second. PocketMic is a small, open alternative built
+first day and fail on the second. Duovaaz is a small, open alternative built
 around one goal: it should still connect tomorrow.
 
 ## Features
@@ -34,7 +36,8 @@ around one goal: it should still connect tomorrow.
 | Bluetooth Classic mode without any network | Implemented, physical test pending |
 | Windows tray app with self-test and diagnostics | Implemented, physical test pending |
 | Noise and echo reduction using the phone's own filters | Implemented, physical test pending |
-| Signed Windows download | Planned. A Microsoft Store package is prepared, nothing is submitted |
+| Signed downloads | Planned. A Microsoft Store package and signed phone releases are prepared, nothing is published |
+| Phone as a wireless speaker, sound in both directions | Planned, not started. See the [roadmap](docs/ROADMAP.md) |
 | iOS, macOS, Linux, internet streaming | Not planned |
 
 ## How it works
@@ -52,13 +55,13 @@ flowchart LR
     O --> A[Discord, Zoom, ChatGPT, ...]
 ```
 
-Windows apps cannot see a phone directly. PocketMic plays the phone's sound into
+Windows apps cannot see a phone directly. Duovaaz plays the phone's sound into
 [VB-CABLE](https://vb-audio.com/Cable/), a separate virtual sound cable. Voice
 apps then use **CABLE Output** as their microphone. VB-CABLE is not part of this
 project and is not included.
 
-An app with the same name by another publisher exists in the Microsoft Store. It
-is not related to this project.
+This project was called PocketMic before 23 December 2026. Other apps called PocketMic are
+not related to it. See [docs/RENAMING.md](docs/RENAMING.md).
 
 More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [protocol/v1.md](protocol/v1.md).
 
@@ -70,17 +73,18 @@ More detail: [ARCHITECTURE.md](ARCHITECTURE.md) and [protocol/v1.md](protocol/v1
 
 ## Installation
 
-There are no releases yet. Build both programs yourself (see below), or sign in to
-GitHub and take the unsigned test builds from the newest successful run under
-[Actions](https://github.com/hamza-x82ik/PocketMic/actions). Then follow [docs/INSTALL.md](docs/INSTALL.md).
+There are no releases yet. Build both programs yourself (see below). An unsigned test build of
+the Windows app is in the newest successful run under
+[Actions](https://github.com/hamza-x82ik/PocketMic/actions) (sign in to GitHub first). The phone
+app will come with [signed releases](docs/ANDROID_RELEASES.md). Then follow [docs/INSTALL.md](docs/INSTALL.md).
 
-Windows **Smart App Control** blocks unsigned programs. If it is on, a PocketMic
+Windows **Smart App Control** blocks unsigned programs. If it is on, a Duovaaz
 you built yourself will probably not start. See [docs/SIGNING.md](docs/SIGNING.md).
 
 ## Usage
 
-1. Start PocketMic on the PC. It selects **CABLE Input** by itself.
-2. Choose **Pair phone** and scan the code with the PocketMic app. This is needed only once.
+1. Start Duovaaz on the PC. It selects **CABLE Input** by itself.
+2. Choose **Pair phone** and scan the code with the Duovaaz app. This is needed only once.
 3. Press **Start** on the phone. You can lock the screen now.
 4. In your voice app, select **CABLE Output** as the microphone.
 
@@ -98,7 +102,8 @@ you accept Google's terms. Tests are described in [TESTING.md](TESTING.md).
 
 1. Verify Wi-Fi mode on real hardware, including the next-day test.
 2. Verify Bluetooth mode without any network.
-3. Signed builds and a first release. See [docs/SIGNING.md](docs/SIGNING.md) and [docs/STORE.md](docs/STORE.md).
+3. Signed builds and a first release. See [docs/STORE.md](docs/STORE.md) and [docs/ANDROID_RELEASES.md](docs/ANDROID_RELEASES.md).
+4. Later: the phone as a wireless speaker, then both directions. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Privacy
 
@@ -113,6 +118,6 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) and [KNOWN_ISSUES.md](KNO
 
 ## Contributing and license
 
-Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). PocketMic is
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md). Duovaaz is
 released under the [MIT License](LICENSE). Libraries it uses are listed in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

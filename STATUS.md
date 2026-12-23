@@ -100,5 +100,5 @@ programs are tested only on GitHub's machines for now.
 
 First the corrections on `fix/codex-audit` get their next review. Then the owner
 chooses how to run the receiver for the first time: on another PC without Smart App
-Control, or through a private Store release (docs/STORE.md), which needs a new name.
+Control, or through a private Store release (docs/STORE.md).
 Then follow docs/PHYSICAL_TESTING.md from part 1.

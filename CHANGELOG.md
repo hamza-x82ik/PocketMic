@@ -4,7 +4,19 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+### Renamed
+
+- **PocketMic is now called Duovaaz**, in both apps, the console program, the Store package and
+  the documents. Pairings, settings and the protocol stay as they were. See docs/RENAMING.md.
+- On the PC, `Install the cable` is now called `Open VB-Audio's website`, because it does only that.
+- GitHub no longer offers debug APKs, only an unsigned release APK that the owner has to sign.
+
 ### Added
+
+- A program that signs a phone release with the owner's key without the Android SDK, and a plan
+  for the releases (docs/ANDROID_RELEASES.md). A roadmap (docs/ROADMAP.md).
+- Tests: an update from PocketMic keeps the paired laptop, a signed release starts and updates,
+  another key is refused, and the old name is not left anywhere by mistake.
 
 - Protocol version 1 with shared test fixtures.
 - Windows receiver: TLS server, pairing, jitter buffer, clock-drift correction,

@@ -1,8 +1,8 @@
 # Privacy policy
 
-Valid from 23 December 2026 for the PocketMic apps for Android and Windows.
+Valid from 23 December 2026 for the Duovaaz apps for Android and Windows.
 
-**PocketMic collects no data. The developer receives nothing.** There is no
+**Duovaaz collects no data. The developer receives nothing.** There is no
 account, no advertising, no analytics and no server.
 
 | Data | What happens to it |

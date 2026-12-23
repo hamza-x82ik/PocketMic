@@ -9,7 +9,7 @@ Branch `feature/native-ui`, based on `1ff1b56` (`fix/codex-audit`). Not merged. 
 | `ebf19e8`, `ac5502b`, `999df6b` | All phone screens, colour mixing, tests |
 | `6a8a3f9`, `774a58d`, `229f9d0` | All Windows screens, connection with the receiver, corrections |
 | `5eb5df8`, `8b7f7ff` | The card in the notification |
-| `a5c9260` | PocketMic's own page on the lock screen |
+| `a5c9260` | Duovaaz's own page on the lock screen |
 | `9ae6974`, `e1cdff0`, `7d50590` | Corrections of the new lock-screen tests |
 | `4547dfd` | Unmute on a locked phone needs the PIN or finger. Hidden details stay hidden |
 | `cb35400` | Correct text if notifications are off |

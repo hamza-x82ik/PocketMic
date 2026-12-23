@@ -31,11 +31,12 @@ correction has not been reviewed independently yet. This is not a professional s
 | Someone listens on the network | TLS, and the phone accepts only the paired laptop's certificate. Tested. |
 | A stranger connects | Needs an open pairing window and a token or code, five attempts. Tested. |
 | Someone copies the PC's settings files | The phone's key is stored only as a hash. The laptop's key is bound to the Windows account. |
-| A device on the same network disturbs PocketMic | Possible: it can occupy the four connection places for some seconds or use up the pairing attempts. It cannot hear anything. Accepted for a home network. |
-| A program running as the same Windows user | Can read CABLE Output like any voice app. Cannot be prevented by PocketMic. |
+| A device on the same network disturbs Duovaaz | Possible: it can occupy the four connection places for some seconds or use up the pairing attempts. It cannot hear anything. Accepted for a home network. |
+| A program running as the same Windows user | Can read CABLE Output like any voice app. Cannot be prevented by Duovaaz. |
+| Somebody else gets the Android signing key | They could offer a false update. Only the owner has the key, outside the repository and GitHub. See [ANDROID_RELEASES.md](ANDROID_RELEASES.md). |
 | Unsigned downloads can be swapped | Open until builds are signed. Take builds only from this repository. |
 | Known flaws in libraries | None found in the NuGet and OSV databases on 22 December 2026. Must be repeated before a release. |
-| VB-CABLE | A closed-source driver from another company. PocketMic cannot check it. Versions before 3.5.2.0 let any program on the PC take over Windows ([CVE-2026-124019](https://nvd.nist.gov/vuln/detail/CVE-2026-124019)). The guides ask for a newer one. The app does not check the version. |
+| VB-CABLE | A closed-source driver from another company. Duovaaz cannot check it. All versions before 3.5.2.0 let any program on the PC take over Windows ([CVE-2026-124019](https://nvd.nist.gov/vuln/detail/CVE-2026-124019)). The guides ask for a newer one. The app does not check the version. |
 
 ## Reliability
 

@@ -20,7 +20,7 @@ Only the newest version is supported.
   with Windows DPAPI. The phone encrypts its credential with the Android Keystore.
 - *Forget phone* on the PC revokes access at once, also for a phone that is just
   connecting. If the pairing file cannot be deleted, a second file marks it as
-  revoked. If that fails too, PocketMic says that a restart could undo it.
+  revoked. If that fails too, Duovaaz says that a restart could undo it.
 - The receiver ignores connections from public internet addresses.
 - Logs contain no sound, codes, tokens or credentials.
 

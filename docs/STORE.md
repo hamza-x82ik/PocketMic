@@ -10,7 +10,7 @@ The texts to copy into the forms are in [STORE_SUBMISSION.md](STORE_SUBMISSION.m
 | Can a person in Pakistan register? | Very probably. Microsoft's [older list of countries][list] names Pakistan (1,959 PKR for a person). Registration is now [free in nearly 200 markets][free], but no current page lists them. One person from Moldova [reported][moldova] that their country was missing, so only the country list in the form is proof. |
 | Is a CNIC accepted? | Not confirmed. Microsoft accepts a [passport, driving licence or identity card][verify] and does not name the CNIC. |
 | Does VB-CABLE break the rules? | It needs Microsoft's agreement, case by case. At least two similar apps got it in late 2026. |
-| Can it be published? | Probably, but **not under the name PocketMic**. |
+| Can it be published? | Probably. The old name was taken, the new one is **Duovaaz**. |
 | Private testing? | Yes, with a private audience. The certification is the same. |
 | Cost? | Nothing: no registration fee, no certificate. |
 
@@ -18,13 +18,12 @@ The texts to copy into the forms are in [STORE_SUBMISSION.md](STORE_SUBMISSION.m
 
 | # | Blocker | Who |
 |---|---|---|
-| 1 | **The name is taken.** See below | Owner chooses, then the texts in both apps and the listing change |
+| 1 | **The name Duovaaz is not reserved yet**, and the trademark check is open | Owner |
 | 2 | **No account yet**, so the three identity values for the package are missing | Owner registers |
-| 3 | **The testers cannot get the phone app.** Policy 10.3 says the product must be testable, and the description promises a phone app. A download that they can reach is needed, for example a GitHub pre-release with the APK | Owner allows the publication |
+| 3 | **The testers cannot get the phone app.** Policy 10.3 says the product must be testable, and the description promises a phone app. A download that they can reach is needed, planned as a signed GitHub pre-release, see [ANDROID_RELEASES.md](ANDROID_RELEASES.md) | Owner creates the key and allows the publication |
 | 4 | **The driver rule** needs a yes from Microsoft | Microsoft |
 | 5 | **Never used on real devices.** Policy 10.1.2 wants a fully functional product. The private release is meant for this test, so every sentence of the listing must stay careful | Owner tests |
-| 6 | **The first screen** sounds as if the app installs a driver. See below | Owner allows new words |
-| 7 | **Two versions.** The package here is built from `feature/native-ui` (new interface). The audited `fix/codex-audit` has the old one | Owner and reviewer decide which one goes to the Store |
+| 6 | **The review.** The new interface (`feature/native-ui`) is the intended Store version. An independent review has to confirm it first | Reviewer |
 
 ## The driver rule
 
@@ -40,10 +39,9 @@ What is known about VB-CABLE:
 - **WHCP: not confirmed.** Another project [reports][micbridge] that its driver catalog is
   signed by Microsoft. That can also be the simpler *attestation* signature. Only VB-Audio
   can say it. A question to them is in [STORE_SUBMISSION.md](STORE_SUBMISSION.md).
-- **Use version 3.5.2.0 (Pack46) or newer.** Older ones have a serious security hole:
-  any program on the PC can take over Windows ([CVE-2026-124019][cve]).
+- **Use version 3.5.2.0 or newer.** Older ones have a serious security hole, see below.
 - Since April 2026, Windows 11 [trusts by default only drivers from the WHCP programme and
-  an allow list][kernel]. If Windows refuses VB-CABLE one day, PocketMic cannot reach other apps.
+  an allow list][kernel]. If Windows refuses VB-CABLE one day, Duovaaz cannot reach other apps.
 - [VB-Audio's terms][vbterms]: free for private use, donation welcome, companies pay.
 
 Apps in the Store that name VB-CABLE as needed: [PocketMic by Kariha Digital][other]
@@ -51,50 +49,39 @@ Apps in the Store that name VB-CABLE as needed: [PocketMic by Kariha Digital][ot
 possible. It does not bind Microsoft, and we do not know what those publishers wrote. Other
 apps were [refused][refused] with the words "contains drivers that have not been provided by Microsoft".
 
-How PocketMic stays on the safe side:
+How Duovaaz stays on the safe side:
 
 - It never contains, downloads or installs the driver.
 - It works without it: the user can choose any other sound output.
 - It names the need openly, in the description and in the notes.
 
-**One wording should change before a submission.** On a PC without the driver, the first screen
-says "Windows needs a virtual cable" and its main button is called **Install the cable**. The
-button only opens VB-Audio's website, but a tester may read it as "this app installs a driver".
-Policy 10.1.5 lets apps offer add-ons, "excluding non-Microsoft drivers". Suggestion: make
-**Choose an output** the main button and call the other one **Open VB-Audio's website**. This
-changes the approved design, so the owner decides.
+The button that was called *Install the cable* is now **Open VB-Audio's website**, because that is
+all it does. Policy 10.1.5 lets apps offer add-ons, "excluding non-Microsoft drivers", and a tester
+could have read the old words as "this app installs a driver".
+
+### The security hole in VB-CABLE
+
+Checked again on 23 December 2026 in the official records: [CVE-2026-124019][cve].
+
+| Question | Answer |
+|---|---|
+| Affected | **All versions before 3.5.2.0** |
+| Corrected | 3.5.2.0 |
+| What can happen | A program that already runs on the PC can crash Windows or get full rights. Not possible from the network |
+| How serious | High: 7.8 of 10 (CVSS 3.1), 8.5 of 10 (CVSS 4.0) |
+| Who says so | The [CVE record][cverecord] by [VulnCheck][vulncheck], published on 16 November 2026, also listed by NVD, whose own analysis is still open |
+| What VB-Audio says | Its page offers a new package, Pack46 of November 2026, but does not mention the hole or the driver's version |
+
+That Pack46 contains 3.5.2.0 comes from another project and not from VB-Audio. So users should look
+at the version in Device Manager after the installation, as [INSTALL.md](INSTALL.md) explains.
 
 ## The name
 
-[PocketMic by Kariha Digital][other] does the same job and is not related to this project. The
-name is also used on Google Play and in Apple's App Store. Policy 10.1.1 wants a unique name.
-
-Fifteen possible names were compared on 23 December 2026 with the Microsoft Store, Google
-Play, Apple's App Store, GitHub, web addresses and a web search. **No app with these names was
-found in the three stores.** Only the reservation in Partner Center proves that a name is free,
-and this is not a trademark search.
-
-| Name | Idea | .com / .app | Note |
-|---|---|---|---|
-| **Lapelink** | lapel microphone + link | free / free | Suggestion: short, fits, nothing found at all |
-| Strollmic | walk around while you speak | free / free | Nothing found |
-| Voicebarge | carries the voice across | free / free | Nothing found |
-| Voicepier | where the voice arrives | free / free | *Voicepie* is a translation app |
-| Vozlet | Spanish *voz*, voice | free / free | Vozly and Vozzle are voice apps |
-| AirLapel | lapel microphone through the air | free / free | Descriptive, so harder to protect |
-| Roammic | roam with a microphone | free / free | Two m in a row, easy to misspell |
-| PalmMic | microphone in your palm | free / free | Same pattern as PocketMic |
-| Handmic | microphone in your hand | free / free | Two small GitHub projects, very general |
-| AwaazLink | Urdu *awaaz*, voice | free / free | A GitHub project has this name |
-| Micarry | mic + carry | taken / free | Nothing found besides the address |
-| Voxcourier | Latin *vox*, voice | taken / free | Nothing found besides the address |
-| Vocarry | voice + carry | taken / free | Nothing found besides the address |
-| Bolmic | Urdu *bol*, speak | taken / free | Nothing found besides the address |
-| Murmic | murmur + mic | taken / free | Many apps are called Murmur |
-
-A new name changes: the window title, the tray and messages on Windows, the name and texts of
-the phone app, both guides, the listing and the privacy policy. The protocol, the data folder and the
-phone app's internal ID (`applicationId`) can stay, so nothing technical breaks.
+The first name, PocketMic, is taken by [an app that does the same job][other]. The owner chose
+**Duovaaz** and found no obvious app or company with exactly this name. On 23 December 2026 there
+was also none in the Microsoft Store, Google Play, Apple's App Store or among GitHub projects.
+Only the reservation in Partner Center proves that the name is free there. A formal trademark
+check is still open. What changed and what did not is in [RENAMING.md](RENAMING.md).
 
 ## Registration
 
@@ -107,6 +94,18 @@ Only the owner can do this, because it needs an identity check and agreeing to t
   ID exactly and in the same script. Take a document with English text. The passport is the safest.
 - An individual account cannot become a company account later.
 - If it fails, write to the support address shown there. Do not try many times.
+
+## Backup to OneDrive must be off
+
+Partner Center has a box that lets Windows copy an app's data into the user's OneDrive.
+[Microsoft ticks it by default][declarations]. It **must be unticked for every submission**, for three reasons:
+
+1. The data contains the PC's identity key and the record of the paired phone.
+2. [The privacy policy](PRIVACY.md) promises that the data stays on the PC.
+3. A copy would be useless: the key is bound to one Windows account, so another PC cannot read it.
+
+The package itself cannot switch it off. Only this box in the form does, so it is in the last
+checklist of [STORE_SUBMISSION.md](STORE_SUBMISSION.md).
 
 ## Private testing
 
@@ -128,7 +127,7 @@ Only the owner can do this, because it needs an identity check and agreeing to t
 | Firewall | TCP and UDP 8765, private networks only |
 | Screen scale | **Changed on 23 December:** now also declared in the program file. Microsoft's kit no longer warns about it |
 | Uninstall | **New test, passes:** settings and identity disappear with the app |
-| Real name | **New:** the build script refuses a real package named PocketMic |
+| Name | Duovaaz. The build script refuses the old name and files that still have it |
 | Identity | Test values until the account exists |
 
 `scripts/build-msix.ps1` builds the unsigned package and uploads nothing.
@@ -146,6 +145,9 @@ the .NET runtime can start other programs. Our verdict therefore stays REVIEW. P
 [refused]: https://learn.microsoft.com/en-us/answers/questions/2116681/
 [micbridge]: https://github.com/iAbadia/micbridge/blob/main/native/vb-cable/README.md
 [cve]: https://nvd.nist.gov/vuln/detail/CVE-2026-124019
+[declarations]: https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/product-declarations
+[cverecord]: https://www.cve.org/CVERecord?id=CVE-2026-124019
+[vulncheck]: https://www.vulncheck.com/advisories/vb-audio-vb-cable-kernel-driver-out-of-bounds-write
 [kernel]: https://techcommunity.microsoft.com/blog/windows-itpro-blog/advancing-windows-driver-security-removing-trust-for-the-cross-signed-driver-program/4504818
 [vbterms]: https://vb-audio.com/Services/licensing.htm
 [visibility]: https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msix/visibility-options

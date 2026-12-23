@@ -1,4 +1,4 @@
-# Testing PocketMic on real devices, step by step
+# Testing Duovaaz on real devices, step by step
 
 You need no programming knowledge. Plan about one hour for parts 1 to 5, and ten
 minutes on the next day. Write the results in the table at the end. "It failed"
@@ -11,7 +11,7 @@ stop devices from seeing each other.
 **Safety rules**
 
 - Do not switch off Windows Defender, Smart App Control or Play Protect. If one of
-  them blocks PocketMic, stop, take a photo and write it down.
+  them blocks Duovaaz, stop, take a photo and write it down.
 - Use headphones, not speakers. Speakers can cause a loud whistle.
 - Never send anyone the QR code, the 6-digit code or a photo of them.
 
@@ -20,12 +20,12 @@ stop devices from seeing each other.
 The Windows app is not signed yet. With Smart App Control on, Windows will
 probably block it.
 
-1. Unpack `PocketMic-windows-x64-unsigned.zip` (right-click, **Extract All**).
-2. Open the folder and double-click `PocketMic.exe`.
+1. Unpack `Duovaaz-windows-x64-unsigned.zip` (right-click, **Extract All**).
+2. Open the folder and double-click `Duovaaz.exe`.
 
 | You see | Do this |
 |---|---|
-| A window with the title "PocketMic" | Go to part 2. |
+| A window with the title "Duovaaz" | Go to part 2. |
 | "Part of this app has been blocked" or similar | Stop here. This is expected and nothing is broken. The choices are in [SIGNING.md](SIGNING.md). |
 | Windows Firewall asks for permission | Tick **Private networks** only, then **Allow**. |
 
@@ -42,7 +42,7 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 4. Restart the PC.
 5. Click the speaker symbol in the taskbar and select your normal speakers or
    headphones again. Windows sometimes switches to the cable by itself.
-6. Start PocketMic. The title should say "No phone paired", and the steps *Virtual cable*
+6. Start Duovaaz. The title should say "No phone paired", and the steps *Virtual cable*
    and *Sound output* should be marked as done.
 7. Click **Test microphone path**, then **Play test tone**. **Pass:** it says
    "The cable path works".
@@ -55,7 +55,7 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 3. Android asks whether My Files may install apps. Allow it, go back, tap **Install**.
    Afterwards you can take this permission away again.
 4. If Android says the app conflicts with an existing one, uninstall the older
-   PocketMic first.
+   one first. It may still be called PocketMic.
 
 ## Part 4: First connection (10 minutes)
 
@@ -63,7 +63,7 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 2. On the PC: Settings, Network & internet, your Wi-Fi, choose **Private network**.
    Do this only at home.
 3. On the PC, click **Pair phone**. A QR code appears.
-4. On the phone, open PocketMic, tap **Scan QR code**, allow the camera, scan.
+4. On the phone, open Duovaaz, tap **Scan QR code**, allow the camera, scan.
 5. Tap **Start** and allow the microphone and notifications.
 6. Speak. **Pass:** both show "Live" and the level bar moves.
 7. Open the Windows app **Sound Recorder**, select **CABLE Output** as the
@@ -83,11 +83,11 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 | 5.2 | Switch the phone's Wi-Fi off for 10 seconds, then on | Live again within 15 seconds, no old speech is replayed |
 | 5.3 | Tap Stop and Start 20 times | It connects each time |
 | 5.4 | Have someone call you, then hang up | "Interrupted" during the call, live again afterwards |
-| 5.5 | Quit PocketMic on the PC (tray icon, right-click, Quit), start it again within 30 seconds | Live again without pairing |
+| 5.5 | Quit Duovaaz on the PC (tray icon, right-click, Quit), start it again within 30 seconds | Live again without pairing |
 | 5.6 | Unplug the internet cable of the router, but leave the router on | Everything still works |
-| 5.7 | While live, click **Forget phone** on the PC, then restart PocketMic and tap Start | Silent at once. The phone is refused until you pair again |
+| 5.7 | While live, click **Forget phone** on the PC, then restart Duovaaz and tap Start | Silent at once. The phone is refused until you pair again |
 
-If 5.1 fails on a Samsung phone: Settings, Apps, PocketMic, Battery,
+If 5.1 fails on a Samsung phone: Settings, Apps, Duovaaz, Battery,
 **Unrestricted**, then try again and write down both results.
 
 ## Part 6: The next day (10 minutes)
@@ -95,14 +95,14 @@ If 5.1 fails on a Samsung phone: Settings, Apps, PocketMic, Battery,
 This is the most important test.
 
 1. In the evening, restart both devices. Do not uninstall or change anything.
-2. On the next day, start PocketMic on the PC and tap **Start** on the phone.
+2. On the next day, start Duovaaz on the PC and tap **Start** on the phone.
 3. **Pass:** it connects without pairing again. Repeat on three days.
 
 ## Part 7: Bluetooth (15 minutes, after part 6)
 
 1. Pair phone and PC in the normal Bluetooth settings of Windows and Android.
 2. Switch off Wi-Fi and mobile data on the phone.
-3. In the PocketMic phone app, tap **Stop** first, because the choice is locked while it
+3. In the Duovaaz phone app, tap **Stop** first, because the choice is locked while it
    is live. Under **Connection**, choose **Bluetooth** and select the PC.
 4. Tap **Start** and repeat steps 6 to 8 of part 4.
    **Pass:** every word is clear. A slightly duller sound is normal.
@@ -119,7 +119,7 @@ This is the most important test.
 
 Phone and Android version: ____________ PC and Windows version: ____________
 
-PocketMic build (date or commit): ____________
+Duovaaz build (date or commit): ____________
 
 | Test | Date | Pass or fail | What I saw |
 |---|---|---|---|

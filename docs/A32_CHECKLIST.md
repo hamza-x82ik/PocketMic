@@ -1,4 +1,4 @@
-# Checklist: PocketMic on a Samsung Galaxy A32
+# Checklist: Duovaaz on a Samsung Galaxy A32
 
 First install the app with [INSTALL_A32.md](INSTALL_A32.md). Then go from top to bottom.
 Write **pass**, **fail** or **skipped** behind each number. A fail is a useful result: write
@@ -18,9 +18,9 @@ App: commit `b7f7da6`. Date: __________ Android: ______ One UI: ______
 
 | Nr. | Do this | Pass if | Result |
 |---|---|---|---|
-| A1 | Open PocketMic | You see "Use this phone as your laptop's microphone". Nothing is cut off | |
+| A1 | Open Duovaaz | You see "Use this phone as your laptop's microphone". Nothing is cut off | |
 | A2 | Switch the phone between light and dark mode | The app follows, all words are easy to read | |
-| A3 | Settings, Display, Font size and style: largest size. Open PocketMic | All buttons can still be reached, if needed by scrolling. Set the size back | |
+| A3 | Settings, Display, Font size and style: largest size. Open Duovaaz | All buttons can still be reached, if needed by scrolling. Set the size back | |
 | A4 | Tap **Enter details by hand**, then use Back | It opens and closes. Nothing is stuck | |
 
 ### Permissions
@@ -42,7 +42,7 @@ App: commit `b7f7da6`. Date: __________ Android: ______ One UI: ______
 Without a paired PC no session can start. Then there is no microphone, no card and no
 lock-screen page to test.
 
-**You need a PC on which the PocketMic receiver runs.** Smart App Control blocks the current
+**You need a PC on which the Duovaaz receiver runs.** Smart App Control blocks the current
 unsigned receiver on the development laptop. Do not switch it off for this test. A second PC
 without Smart App Control works, for example one with Windows 10. Set the PC up with parts 1, 2
 and 4 of [PHYSICAL_TESTING.md](PHYSICAL_TESTING.md). VB-CABLE is only needed for the tests marked
@@ -63,7 +63,7 @@ Set a PIN and add your fingerprint on the phone before you start.
 
 ### Lock-screen page and fingerprint
 
-Start a session, leave PocketMic open and lock the phone with the side button. Press the side
+Start a session, leave Duovaaz open and lock the phone with the side button. Press the side
 button again to see the page. **Do not rest your finger on the sensor**, or the phone unlocks at
 once.
 
@@ -76,7 +76,7 @@ once.
 | B11 | Tap **Unmute**, use your own finger | The phone unlocks and the sound is back | |
 | B12 | Lock again, mute, tap **Unmute** and type your PIN instead | Same as B11 | |
 | B13 | Lock again, mute, then unlock the phone in the normal way | The phone unlocks and is **still muted** | |
-| B14 | Lock again, tap **Unlock**, use your finger | PocketMic opens, the session goes on | |
+| B14 | Lock again, tap **Unlock**, use your finger | Duovaaz opens, the session goes on | |
 | B15 | Lock again, tap **Stop** | The session ends without a PIN. The page closes, the phone stays locked | |
 | B16 | Start and lock again, touch nothing | The screen turns off by itself after the usual time | |
 
@@ -93,7 +93,7 @@ appears. Samsung may show only small icons: tap the icon or swipe down to see th
 | B20 | Lock again, tap **Stop** | The session ends, the card goes away, the phone stays locked | |
 | B21 | Settings, Notifications, Lock screen notifications: **hide content**. Repeat B17 to B20 | The name of the PC is **nowhere** on the lock screen, also not on the page of B7. Mute and Stop still work | |
 | B22 | Set it back to **show content** | The name is shown again | |
-| B23 | Switch PocketMic's notifications off, start a session | "Notifications are off" with a correct explanation. With PocketMic open, the page of B7 still appears | |
+| B23 | Switch Duovaaz's notifications off, start a session | "Notifications are off" with a correct explanation. With Duovaaz open, the page of B7 still appears | |
 | B24 | Switch them on again | The warning goes away | |
 
 ### Rotation during a session
@@ -109,11 +109,11 @@ appears. Samsung may show only small icons: tap the icon or swipe down to see th
 |---|---|---|---|
 | B27* | Lock the phone for 10 minutes while you record | No gaps, still live | |
 | B28 | Use another app for 5 minutes | Still live, the card is there | |
-| B29 | Swipe PocketMic away from the recent apps | Write down what happens. The card must tell the truth: either still live, or gone together with the microphone | |
+| B29 | Swipe Duovaaz away from the recent apps | Write down what happens. The card must tell the truth: either still live, or gone together with the microphone | |
 | B30 | Mute, then switch Wi-Fi off for 10 seconds and on again | "Reconnecting, still muted", then "Muted". Never live by itself | |
 | B31 | Have someone call you, then hang up | The microphone pauses, live again afterwards. If you were muted, still muted | |
 
-If B27 fails: Settings, Apps, PocketMic, Battery, **Unrestricted**. Try again and write down both
+If B27 fails: Settings, Apps, Duovaaz, Battery, **Unrestricted**. Try again and write down both
 results.
 
 ## Most important

@@ -8,12 +8,16 @@
 | `android/core` | Protocol, TLS, queue, reconnection. Plain Kotlin, tested without a phone |
 | `android/app` | Microphone, foreground service, storage, Bluetooth, screen |
 | `android/sender-cli` | Development tool: the phone's network code with a test tone |
+| `android/apk-sign` | Tool for the owner: signs a release with the permanent key. Not part of the app |
 | `windows/PocketMic.Core` | Receiver: protocol, pairing, audio, Wi-Fi and Bluetooth |
 | `windows/PocketMic.App` | Window and tray icon. The folder `Ui` only draws and reports clicks, `MainForm` connects it with the receiver |
 | `windows/PocketMic.Preview` | Saves pictures of the window with sample values. Not part of the app |
 | `android/ui-preview` | The same for the phone screens, and a clickable demo on the PC. Not part of the app |
 | `windows/PocketMic.Cli` | Console receiver, self-test, test sink |
 | `tests/e2e` | Runs phone code against the real receiver |
+
+The project was called PocketMic before December 2026. Folders, namespaces and stored data keep
+that name on purpose, see [docs/RENAMING.md](docs/RENAMING.md).
 
 A good order for reading the code: `protocol/v1.md`, `Framing.kt`,
 `MicSession.kt`, `ReceiverServer.cs`, `SoundControl.cs`, `JitterBuffer.cs`, `PlaybackPipeline.cs`.

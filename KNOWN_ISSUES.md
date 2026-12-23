@@ -2,20 +2,22 @@
 
 - **Smart App Control blocks unsigned builds.** See [docs/SIGNING.md](docs/SIGNING.md).
 - **Nothing has been tested on physical devices yet.** See [STATUS.md](STATUS.md).
-- **The name PocketMic is already used** by another app in the Microsoft Store. A
-  Store version needs a new name. See [docs/STORE.md](docs/STORE.md).
+- **VB-CABLE before version 3.5.2.0 has a security hole** ([CVE-2026-124019](https://nvd.nist.gov/vuln/detail/CVE-2026-124019)).
+  Duovaaz does not check the version. See [docs/STORE.md](docs/STORE.md).
+- From 2027, Android will ask more of apps from outside Google Play. See
+  [docs/ANDROID_RELEASES.md](docs/ANDROID_RELEASES.md).
 - After 60 seconds without a link, for example after the laptop slept, the phone
   releases the microphone. Press Start again. This is intended.
 - Windows Firewall blocks the phone on networks marked *Public* until you allow it.
 - Networks that isolate clients cannot work. Use a hotspot or Bluetooth.
-- Mute silences everything that PocketMic still holds. Sound that Windows or the
+- Mute silences everything that Duovaaz still holds. Sound that Windows or the
   sound device already took over, a few hundredths of a second, still plays.
 - TCP can pause on bad Wi-Fi. The pause becomes a short gap.
-- Test APKs from GitHub Actions are signed with a new throwaway key each time.
-  Android refuses to install one over another: uninstall the old one first and
-  pair again. A release APK with a permanent key will not have this problem.
+- The first test APKs were signed with a new throwaway key each time. Android refuses to
+  install one over another: uninstall the old one first and pair again. Releases with the
+  permanent key will not have this problem.
 - Only one phone can be paired at a time.
-- Android 17 adds a local network permission for apps that target it. PocketMic
+- Android 17 adds a local network permission for apps that target it. Duovaaz
   targets Android 16, so this is a task for later.
 
 ## For developers

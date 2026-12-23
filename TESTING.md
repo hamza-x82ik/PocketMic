@@ -8,9 +8,11 @@
 | Phone core tests | `cd android` then `./gradlew :core:test` |
 | Phone screens, drawn on the PC | `./gradlew :ui-preview:test` |
 | App on an Android emulator or phone (replaces the stored pairing) | `./gradlew :app:connectedDebugAndroidTest` |
+| Update from PocketMic keeps the pairing, signed release starts | Only on GitHub, job *App on an Android 13 emulator (update)* |
+| Forgotten old name, or a missing name that protects data | `node tests/branding/check.mjs` |
 | Rules that judge the sound of the end-to-end test | `node --test tests/e2e/checks.test.mjs` |
 | Rules that judge Microsoft's certification report | `./tests/certification/run.ps1` in PowerShell |
-| Both together, over real TCP and TLS | `node tests/e2e/run.mjs` after building `pocketmic-cli` and `:sender-cli:installDist` |
+| Both together, over real TCP and TLS | `node tests/e2e/run.mjs` after building `duovaaz-cli` and `:sender-cli:installDist` |
 
 With the project-local tools, run `. scripts/env.sh` first (Git Bash). All
 automated tests use synthetic sound. GitHub Actions runs all of them on each push.
@@ -55,7 +57,7 @@ Write down date, versions, phone, PC and result. Use headphones on the PC.
 - [ ] Record 30 seconds from CABLE Output in Sound Recorder and understand every word
 - [ ] Repeat with the router's internet cable unplugged
 - [ ] Mute and unmute: silence begins at once, no old word after unmuting
-- [ ] Lock the phone with PocketMic open: Mute, Stop and Unlock work, Unlock asks for the PIN or finger
+- [ ] Lock the phone with Duovaaz open: Mute, Stop and Unlock work, Unlock asks for the PIN or finger
 - [ ] Lock it with another app open: the notification opens and has Mute and Stop
 - [ ] Tap Start and at once Mute, then speak: nothing is recorded until you unmute
 - [ ] Start the phone during **Test microphone path**: the test stops, the phone is heard
@@ -72,7 +74,7 @@ Write down date, versions, phone, PC and result. Use headphones on the PC.
 | Wi-Fi off for 10 seconds | Back within 15 seconds, no old speech, mute state kept | |
 | Stop while reconnecting | No further attempts, microphone icon gone | |
 | Wrong code, second phone | Refused with a clear message | |
-| *Forget phone* while live | Silent at once, still refused after restarting PocketMic | |
+| *Forget phone* while live | Silent at once, still refused after restarting Duovaaz | |
 | Remove or disable CABLE Input | Visible error, nothing on the speakers | |
 | Refuse the microphone permission | Clear message, can be repeated | |
 | Phone call during use | "Interrupted", continues afterwards | |

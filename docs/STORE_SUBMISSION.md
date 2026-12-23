@@ -1,16 +1,17 @@
 # Store submission: what to enter
 
-Drafts for Partner Center. Replace `NEW NAME` everywhere. **Check every sentence before you
+Drafts for Partner Center. **Check every sentence before you
 submit it.** Delete what has not worked on your own devices. The reasons are in [STORE.md](STORE.md).
 
 ## Order
 
-1. Choose the name. The texts in both apps are changed and tested.
-2. Register, reserve the name, open *Product identity* and copy the three values. They are not secret.
+1. Decide about the name of the GitHub repository first ([RENAMING.md](RENAMING.md)), because its
+   address appears in this form.
+2. Register, reserve the name **Duovaaz**, open *Product identity* and copy the three values. They are not secret.
 3. Build the package on a PC with the Windows SDK, or ask for a GitHub build with these values:
 
    ```powershell
-   .\scripts\build-msix.ps1 -DisplayName "NEW NAME" -IdentityName "..." -Publisher "CN=..." -PublisherDisplayName "..."
+   .\scripts\build-msix.ps1 -DisplayName "Duovaaz" -IdentityName "..." -Publisher "CN=..." -PublisherDisplayName "..."
    ```
 
 4. In *Engage, Customer groups*, create a **known user group** with the Microsoft accounts of
@@ -31,13 +32,13 @@ submit it.** Delete what has not worked on your own devices. The reasons are in 
 |---|---|
 | Category | Utilities & tools |
 | Personal information? | **Yes.** The app receives your voice and the name of your phone |
-| Privacy policy | `https://github.com/hamza-x82ik/PocketMic/blob/main/docs/PRIVACY.md` (public. Put the new name into it first) |
+| Privacy policy | `https://github.com/hamza-x82ik/PocketMic/blob/main/docs/PRIVACY.md` (public. The version on `main` still has the old name until this branch is merged) |
 | Website | `https://github.com/hamza-x82ik/PocketMic` |
 | Support contact | `https://github.com/hamza-x82ik/PocketMic/issues` |
 | Purchases outside the Store | No |
 | Tested for accessibility | **No**, until it has been tried with a screen reader on a real PC |
 | Install on other drives | Yes |
-| Automatic backup to OneDrive | **Untick.** The data contains the PC's identity key and the pairing |
+| Automatic backup to OneDrive | **Must be unticked.** It is ticked by default. The data contains the PC's identity key and the pairing. See [STORE.md](STORE.md) |
 | Needs a driver that is not from Microsoft | **Yes**, if the form asks |
 | Minimum hardware | Leave the microphone empty. The PC does not need one |
 
@@ -58,7 +59,7 @@ Category: utility, not a game. Expected answers, but read each question yourself
 > other programs, the free VB-CABLE virtual audio driver by VB-Audio (donationware, not
 > included, version 3.5.2.0 or newer) must also be installed.
 >
-> NEW NAME turns your Android phone into a wireless microphone for your Windows PC. The
+> Duovaaz turns your Android phone into a wireless microphone for your Windows PC. The
 > sound goes directly from the phone to the PC, over your own Wi-Fi, a phone hotspot or Bluetooth.
 >
 > - Pair once with a QR code
@@ -70,7 +71,7 @@ Category: utility, not a game. Expected answers, but read each question yourself
 >
 > Early test version. Phone and PC must be near each other or in the same network.
 >
-> VB-CABLE is a product of VB-Audio Software. NEW NAME is not connected with VB-Audio.
+> VB-CABLE is a product of VB-Audio Software. Duovaaz is not connected with VB-Audio.
 
 **Short description**
 
@@ -80,10 +81,13 @@ Category: utility, not a game. Expected answers, but read each question yourself
 **Search terms** (at most seven): `phone microphone`, `wireless mic`, `android microphone`,
 `wifi microphone`, `bluetooth microphone`, `virtual cable`, `open source`
 
+Do not use the tagline *Audio goes both ways* here yet. Sound goes only from the phone to the PC
+today, and policy 10.1.1 wants a listing that describes the product as it is.
+
 **Pictures**
 
 - Screenshot, at least one, 1366 x 768 or larger: `listing-picture.png` from the GitHub build
-  is a photograph of the real installed app. Take it again after the name has changed. Better
+  is a photograph of the real installed app. Better
   ones with a connected phone can follow after your own test. Do not use design drawings or
   windows with invented values.
 - App tile, 300 x 300: `packaging/store/tile-300.png`, scaled from the supplied logo.
@@ -140,11 +144,12 @@ Send it yourself, through the contact page on vb-audio.com, before you submit.
 
 ## Before you press Submit
 
-- [ ] The new name is reserved, and both apps, the guides, the privacy policy and the listing use it
+- [ ] The name Duovaaz is reserved, and both apps, the guides, the privacy policy and the listing use it
 - [ ] The package was built with the real identity values and passed the GitHub test
 - [ ] The testers' download link for the phone app works in a private browser window
 - [ ] The phone app from that link pairs with exactly this PC version (protocol version 1)
-- [ ] The button on the first screen no longer sounds as if the app installs a driver
+- [ ] The listing offers only the microphone. No speaker, no "both ways"
+- [ ] The review of the new interface is finished, and the package is built from the reviewed commit
 - [ ] The driver is named in the description **and** in the notes
 - [ ] Private audience is chosen, and your own Microsoft account is in the group
 - [ ] Backup to OneDrive is unticked, accessibility is unticked

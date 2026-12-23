@@ -37,7 +37,7 @@ All names, addresses and levels in the pictures are made-up samples.
 | Ready, connecting, live, quiet, too loud, muted, phone call, reconnecting, also while muted, timed out, laptop forgot this phone | Built |
 | Sensitivity, connection, locked while live, laptop address, screen-off help, notifications blocked, microphone denied, forget | Built |
 | Stopping, countdown while reconnecting, laptop output lost, pairing not saved | Only in the previews. The app has no such information, see BACKEND_REQUIREMENTS.md |
-| Lock screen: live, muted, reconnecting, also while muted | Built twice: as PocketMic's own page and as the opened notification |
+| Lock screen: live, muted, reconnecting, also while muted | Built twice: as Duovaaz's own page and as the opened notification |
 | Lock screen: laptop output lost | Not built. The phone does not get this information, see BACKEND_REQUIREMENTS.md |
 | Permission questions, keypad | The real ones of Android |
 
@@ -49,12 +49,12 @@ All names, addresses and levels in the pictures are made-up samples.
 | Output chooser, warning for loudspeakers, path test with cancel, forget, forget failed, pairing, typed pairing, code expired, diagnostics, tray menu | Built |
 | "Restart Windows" and the countdown after a lost connection | Only in the previews |
 | Message after the first closing, administrator question | The real ones of Windows |
-| Help if Windows blocks PocketMic | A blocked app cannot show it. It is in docs/TROUBLESHOOTING.md |
+| Help if Windows blocks Duovaaz | A blocked app cannot show it. It is in docs/TROUBLESHOOTING.md |
 | Example voice app, desktop, toolbar, walkthroughs | Not built, as decided |
 
 ## Lock screen
 
-- **Page.** It appears if the phone is locked while PocketMic is open and a session is running.
+- **Page.** It appears if the phone is locked while Duovaaz is open and a session is running.
   It is a separate window with Mute or Unmute, Stop and Unlock. The rest of the app stays behind
   the lock. Unlock opens Android's own question for the PIN or finger. The page closes when the
   session ends or the phone is unlocked. Back leads to the normal lock screen. It does not keep

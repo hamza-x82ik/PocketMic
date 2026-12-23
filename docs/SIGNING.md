@@ -6,14 +6,14 @@ Checked on 23 December 2026.
 
 Windows 11 Smart App Control (SAC) lets a program file run if Microsoft's cloud
 service already trusts it, or if it has a valid signature from a publicly
-trusted certificate. Freshly compiled PocketMic files have neither, so SAC
-blocks them ("we can't confirm who published pocketmic-cli.dll").
+trusted certificate. Freshly compiled Duovaaz files have neither, so SAC
+blocks them ("we can't confirm who published ...").
 
 What was found on the development laptop, in the event log
 `Microsoft-Windows-CodeIntegrity/Operational`:
 
 - SAC is on and enforcing. Its policy is named `VerifiedAndReputableDesktop`.
-- Blocked (event 3077): `pocketmic-cli.dll`, and once each `PocketMic.Core.dll`
+- Blocked (event 3077), still under the old name: `pocketmic-cli.dll`, and once each `PocketMic.Core.dll`
   and `PocketMic.Tests.dll` from a debug build.
 - The files are not malware and were not downloaded. They were compiled from this
   repository minutes earlier and have no signature.
@@ -28,8 +28,8 @@ certificate does not help, because it is not publicly trusted.
 
 | Option | Cost | Keeps SAC on | Notes |
 |---|---|---|---|
-| **Microsoft Store, private audience first** | Free | Yes | The chosen way. Microsoft signs Store packages. Open points: a new name and the rule about drivers, see [STORE.md](STORE.md). |
-| SignPath Foundation | Free | Yes | For open source projects. PocketMic does not qualify yet, see below. |
+| **Microsoft Store, private audience first** | Free | Yes | The chosen way. Microsoft signs Store packages. Open point: the rule about drivers, see [STORE.md](STORE.md). |
+| SignPath Foundation | Free | Yes | For open source projects. Duovaaz does not qualify yet, see below. |
 | OSSign | Free | Yes | For open source projects with at least six months of activity and users. [New applications are paused][ossign]. |
 | Certum *Open Source Code Signing* | [About 49 EUR][certum], cloud version | Yes, if SAC trusts it | Made for individual open source developers. It accepts an [ID card or passport with a photo of the holder][certumid] and a public project. Not confirmed: whether an ID from Pakistan is accepted, and whether SAC trusts it at once. |
 | Microsoft Artifact Signing | About 10 USD a month | Yes | **Not available:** [individuals only in the USA and Canada][options]. |
@@ -46,11 +46,11 @@ before the app has worked on real devices.
 
 Tests do not need to wait for this: GitHub's Windows machines build and run them.
 
-## SignPath Foundation: does PocketMic qualify?
+## SignPath Foundation: does Duovaaz qualify?
 
 Based on the [published conditions][terms]. SignPath decides, not us.
 
-| Condition | PocketMic |
+| Condition | Duovaaz |
 |---|---|
 | OSI-approved license, no dual licensing | Yes, MIT |
 | No proprietary components | Yes. VB-CABLE is separate and not distributed. The conditions contain no rule about needing a driver, but SignPath should be told openly |
@@ -65,7 +65,7 @@ Based on the [published conditions][terms]. SignPath decides, not us.
 | Code signing policy on the home page | Not yet. To be added when applying |
 | Project reputation check | Uncertain for a new project |
 
-**Conclusion:** the license and content fit, but PocketMic does not qualify today
+**Conclusion:** the license and content fit, but Duovaaz does not qualify today
 because nothing has been released. A sensible order is: verify the app, publish an
 unsigned release, then apply. The certificate names *SignPath Foundation* as the
 publisher, and every release needs a manual approval.
@@ -74,28 +74,8 @@ Nothing has been submitted or bought. Applying needs the owner's decision.
 
 ## The phone app
 
-Android accepts an update only if it has the same key as the installed app, so
-releases need one permanent key. It is free and self-made. The owner creates it
-once and types the password. Nobody else, including an AI assistant, should see it.
-
-1. Create the key outside the repository and keep a backup. If it is lost, users
-   have to uninstall the app before they can install a newer one.
-
-   ```powershell
-   keytool -genkeypair -keystore "$HOME\pocketmic-release.jks" -alias pocketmic -keyalg EC -groupname secp256r1 -validity 10000 -dname "CN=PocketMic"
-   ```
-
-2. Create `android/signing.properties`. Git ignores this file. Use `/` in the path.
-
-   ```
-   storeFile=C:/Users/YOUR_NAME/pocketmic-release.jks
-   storePassword=...
-   keyAlias=pocketmic
-   keyPassword=...
-   ```
-
-3. Build with `./gradlew :app:assembleRelease`. The signed APK is in
-   `android/app/build/outputs/apk/release`.
+Android has its own rules and needs no bought certificate. The permanent key, the steps of a
+release and Google's new rules are in [ANDROID_RELEASES.md](ANDROID_RELEASES.md).
 
 [faq]: https://support.microsoft.com/en-us/windows/security/threat-malware-protection/smart-app-control-frequently-asked-questions
 [ossign]: https://ossign.org/
