@@ -9,7 +9,9 @@
 | `android/app` | Microphone, foreground service, storage, Bluetooth, screen |
 | `android/sender-cli` | Development tool: the phone's network code with a test tone |
 | `windows/PocketMic.Core` | Receiver: protocol, pairing, audio, Wi-Fi and Bluetooth |
-| `windows/PocketMic.App` | Window and tray icon |
+| `windows/PocketMic.App` | Window and tray icon. The folder `Ui` only draws and reports clicks, `MainForm` connects it with the receiver |
+| `windows/PocketMic.Preview` | Saves pictures of the window with sample values. Not part of the app |
+| `android/ui-preview` | The same for the phone screens, and a clickable demo on the PC. Not part of the app |
 | `windows/PocketMic.Cli` | Console receiver, self-test, test sink |
 | `tests/e2e` | Runs phone code against the real receiver |
 

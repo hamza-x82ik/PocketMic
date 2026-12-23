@@ -17,6 +17,11 @@ This project follows [Semantic Versioning](https://semver.org/).
   submitted.
 - Guides: testing on real devices, Store preparation, privacy policy, risk review.
 
+- A new interface for both apps with one design: light and dark, large text, contrast
+  themes, screen readers, keyboard, and reduced motion. See UI_REPORT.md.
+- The PC can cancel the test of the microphone path and says for a minute that a
+  connection was lost.
+
 ### Changed
 
 - The PC window explains the setup in order: first the sound output, then the phone.

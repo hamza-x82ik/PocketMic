@@ -16,12 +16,16 @@ and found one more privacy fault: Mute was ignored while the phone was still sta
 That is corrected too. Everything is on the branch `fix/codex-audit` and waits for the
 next review. `main` does not contain it yet.
 
-Results from GitHub Actions on 23 December 2026 for commit `a970bf5`.
-Later commits on the branch change only documents:
+The branch `feature/native-ui` builds on that and adds a new interface for both apps. It
+changes no sound, network or pairing code. Its pictures, tests and open points are in
+[UI_REPORT.md](UI_REPORT.md). It also waits for a review.
+
+Results from GitHub Actions on 23 December 2026 for commit `229f9d0` of `feature/native-ui`:
 
 | What | Result |
 |---|---|
-| Windows tests | 118 of 118 pass |
+| Windows tests | 129 of 129 pass |
+| Phone screens, drawn on a computer | 15 of 15 tests pass |
 | Phone core tests | 55 of 55 pass |
 | End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound) |
 | Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |

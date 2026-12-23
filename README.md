@@ -8,6 +8,12 @@ Wi-Fi, a phone hotspot or Bluetooth. No account, no cloud, no internet needed.
 > verified on a physical phone and laptop yet. There is no release to download.
 > See [STATUS.md](STATUS.md) for exactly what has and has not been checked.
 
+| Phone | Windows |
+|---|---|
+| ![Phone screens with sample data](docs/ui/phone-main-dark.png) | ![Windows window with sample data](docs/ui/windows-main-dark.png) |
+
+The pictures show the real screens with made-up sample data, not a running connection.
+
 ## Why
 
 A laptop microphone breaks, and the usual phone-as-microphone apps work on the
@@ -23,6 +29,7 @@ around one goal: it should still connect tomorrow.
 | Automatic reconnection, no delayed old speech | Implemented, automated tests, physical test pending |
 | Finds the laptop again when its address changes | Implemented, physical test pending |
 | Mute, sensitivity, live level meter | Implemented, physical test pending |
+| Light and dark theme, large text, contrast themes, reduced motion | Implemented, checked in pictures, physical test pending |
 | Works with the screen locked | Implemented, physical test pending |
 | Bluetooth Classic mode without any network | Implemented, physical test pending |
 | Windows tray app with self-test and diagnostics | Implemented, physical test pending |

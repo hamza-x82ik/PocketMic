@@ -41,9 +41,10 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 4. Restart the PC.
 5. Click the speaker symbol in the taskbar and select your normal speakers or
    headphones again. Windows sometimes switches to the cable by itself.
-6. Start PocketMic. Under "Send the phone's sound to" it should show **CABLE Input**,
-   and the title says "Step 2 of 2". *Pair phone* stays grey until an output exists.
-7. Click **Test microphone path**. **Pass:** the message begins with "Passed".
+6. Start PocketMic. The title should say "No phone paired", and the steps *Virtual cable*
+   and *Sound output* should be marked as done.
+7. Click **Test microphone path**, then **Play test tone**. **Pass:** it says
+   "The cable path works".
 
 ## Part 3: Install the phone app (5 minutes)
 
@@ -61,7 +62,7 @@ It is a driver and needs administrator rights, so decide yourself whether to ins
 2. On the PC: Settings, Network & internet, your Wi-Fi, choose **Private network**.
    Do this only at home.
 3. On the PC, click **Pair phone**. A QR code appears.
-4. On the phone, open PocketMic, tap **Scan the QR code**, allow the camera, scan.
+4. On the phone, open PocketMic, tap **Scan QR code**, allow the camera, scan.
 5. Tap **Start** and allow the microphone and notifications.
 6. Speak. **Pass:** both show "Live" and the level bar moves.
 7. Open the Windows app **Sound Recorder**, select **CABLE Output** as the
@@ -107,7 +108,8 @@ This is the most important test.
 
 ## If something fails
 
-1. On the PC, click **Diagnostics**. Copy the text **before** you restart anything.
+1. On the PC, click **Diagnostics**, then **Copy details**, and paste the text into a
+   file **before** you restart anything.
 2. Write down the time, what you did, and the exact message.
 3. Before you post the text publicly, remove network addresses and the phone's name.
 4. Look into [TROUBLESHOOTING.md](TROUBLESHOOTING.md).

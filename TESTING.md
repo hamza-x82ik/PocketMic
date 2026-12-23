@@ -6,6 +6,7 @@
 |---|---|
 | Windows unit and server tests | `bash scripts/test-windows.sh` |
 | Phone core tests | `cd android` then `./gradlew :core:test` |
+| Phone screens, drawn on the PC | `./gradlew :ui-preview:test` |
 | App on an Android emulator or phone (replaces the stored pairing) | `./gradlew :app:connectedDebugAndroidTest` |
 | Rules that judge the sound of the end-to-end test | `node --test tests/e2e/checks.test.mjs` |
 | Rules that judge Microsoft's certification report | `./tests/certification/run.ps1` in PowerShell |
