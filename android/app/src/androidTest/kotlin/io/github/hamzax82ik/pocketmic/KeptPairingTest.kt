@@ -20,9 +20,11 @@ class KeptPairingTest {
     @Test
     fun save() {
         assertEquals("This must run in the old version.", "PocketMic", appName)
-        assertTrue(store.save(PairedLaptop("Old laptop", listOf("192.0.2.10"), 8765, ByteArray(32) { 7 }, "secret", "001122334455")))
         store.gainDb = 6f
         context.getSharedPreferences("test", Context.MODE_PRIVATE).edit().putString("id", store.deviceId).commit()
+        // Last, because save waits for the disk. The two values above are written in the background,
+        // and this process ends right after the test.
+        assertTrue(store.save(PairedLaptop("Old laptop", listOf("192.0.2.10"), 8765, ByteArray(32) { 7 }, "secret", "001122334455")))
     }
 
     @Test
