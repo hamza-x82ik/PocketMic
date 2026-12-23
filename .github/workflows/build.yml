@@ -205,7 +205,7 @@ jobs:
           $adb shell pm revoke $app android.permission.POST_NOTIFICATIONS
           failed=0
           run $app.LockPageWithoutNotificationsTest 1 || failed=1
-          run $app.NotificationCardTest,$app.LockPageTest 17 || failed=1
+          run $app.NotificationCardTest,$app.LockPageTest 18 || failed=1
           exit $failed
       # The last version that was called PocketMic is commit 1e43b58.
       - name: Update from PocketMic to Duovaaz keeps the paired laptop

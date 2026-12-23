@@ -29,13 +29,13 @@ Results from GitHub Actions on 23 December 2026 for commit `016da58` of `feature
 | Windows tests | 131 of 131 pass |
 | Phone screens, drawn on a computer | 22 of 22 tests pass |
 | Phone core tests | 55 of 55 pass |
-| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). **Not reliable:** 4 of 27 runs of this branch failed, because sound was lost in the first half second. The cause is open, see CODEX_UI_HANDOFF.md |
+| End-to-end: phone code to Windows receiver over TCP and TLS | 6 of 6 scenarios pass, every 50 ms judged (simulated sound). **Not reliable:** 4 of 28 runs of this branch failed, because sound was lost in the first half second. The cause is open, see CODEX_UI_HANDOFF.md |
 | Rules that judge sound and certification | 22 of 22 and 16 of 16 pass |
 | Android app | Compiles, lint passes, unsigned release APK built. Debug APKs are no longer offered for download |
 | Update from PocketMic to Duovaaz on the emulator | The paired laptop, its key and the settings stay (both builds with the same test key) |
 | Signed release app on the emulator | Signed with a throwaway key: starts, updates itself, an update with another key is refused. **The real key does not exist yet** |
 | Old name | Not left anywhere by mistake, and every name that protects data is still there |
-| App on an Android 13 emulator | 41 of 41 tests pass: mute, stop and unlock on a phone locked with a PIN, unmute only with that PIN, hidden details, pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
+| App on an Android 13 emulator | 42 of 42 tests pass: mute, stop and unlock on a phone locked with a PIN, unmute only with that PIN, hidden details, pairing, rotation, notifications off, TLS, encrypted storage, microphone, screen off, mute at every moment of the start, reconnection, quick restarts (simulated laptop, for the mute tests also a pretend microphone) |
 | Windows app | Starts on a GitHub machine, window opens, port answers. Not tested with a sound device |
 | Microsoft Store package | Unsigned, test identity. A test-signed copy installs, starts and uninstalls without leftovers on a GitHub machine. Microsoft's certification kit: all required checks pass, one optional check fails, verdict REVIEW, see docs/STORE.md. **Nothing submitted**, the open points are listed there |
 | Known flaws in libraries | None found in the NuGet and OSV databases |
