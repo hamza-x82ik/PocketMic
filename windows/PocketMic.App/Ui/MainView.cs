@@ -32,6 +32,8 @@ internal sealed class MainView : ScrollableControl
     private readonly BoostCard _boost = new();
     private readonly ActionRow _actions = new();
     private readonly MeterBallistics _fromPhone = new(), _sent = new();
+    private double _waited;
+    private float _loudest;
 
     public MainView()
     {
@@ -61,8 +63,13 @@ internal sealed class MainView : ScrollableControl
     /// <param name="level">What the pipeline measured: the sound that went to the output.</param>
     public void ShowLevel(AudioLevel level, double boostDb, double seconds)
     {
-        _sent.Step(AudioLevel.ToDb(level.Peak), seconds);
-        _fromPhone.Step(MeterBallistics.BeforeBoostDb(level.Peak, boostDb), seconds);
+        // Without animations in Windows the meters move only twice a second. Silence still shows at once.
+        _waited += seconds;
+        _loudest = Math.Max(_loudest, level.Peak);
+        if (Motion.Reduced && _waited < 0.5 && level.Peak > 0) return;
+        _sent.Step(AudioLevel.ToDb(_loudest), _waited);
+        _fromPhone.Step(MeterBallistics.BeforeBoostDb(_loudest, boostDb), _waited);
+        (_waited, _loudest) = (0, 0);
         _status.ShowLevel(_fromPhone);
         _boost.ShowLevel(_sent);
     }
@@ -97,41 +104,34 @@ internal sealed class MainView : ScrollableControl
 /// <summary>The coloured area at the top: one large word, one sentence and the level from the phone.</summary>
 internal sealed class StatusBand : Block
 {
-    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 15 };
-    private readonly MeterBallistics _empty = new();
-    private MeterBallistics _meter;
+    private readonly Transition _arrival;                    // 0 = the status just changed, 1 = settled
+    private MeterBallistics _meter = new();
     private MainFacts? _facts;
     private Color _from;
-    private long _changed;
     private bool _tooLoud;
 
     public StatusBand()
     {
-        _meter = _empty;
+        _arrival = new Transition(this, 1, 0, Motion.StatusMs);
         AccessibleRole = AccessibleRole.StaticText;
-        _timer.Tick += (_, _) => { if (Progress >= 1) _timer.Stop(); Invalidate(); };
     }
-
-    private double Progress => Math.Min(1, (Environment.TickCount64 - _changed) / (double)Motion.StatusMs);
 
     public void Show(MainFacts facts)
     {
         if (facts == _facts) return;
         bool newStatus = _facts is not null && _facts.Title != facts.Title;
-        _from = _facts is null ? Color.Empty : Colors.Of(_facts.Mood).Back;
+        // Only a new colour moves. New words on the same colour simply appear.
+        if (_facts is not null && _facts.Mood != facts.Mood)
+        {
+            _from = Colors.Of(_facts.Mood).Back;
+            _arrival.Run(0, 1);
+        }
         _facts = facts;
         AccessibleName = $"{facts.Title}. {facts.Detail}";
+        // Screen readers say the new status, but never the level.
         if (newStatus)
-        {
-            // Screen readers say the new status, but never the level.
             AccessibilityObject.RaiseAutomationNotification(
                 AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.MostRecent, AccessibleName);
-            if (!Motion.Reduced)
-            {
-                _changed = Environment.TickCount64;
-                _timer.Start();
-            }
-        }
         Invalidate();
     }
 
@@ -157,13 +157,17 @@ internal sealed class StatusBand : Block
         if (_facts is null) return;
         var g = e.Graphics;
         var field = Colors.Of(_facts.Mood);
-        double settled = _timer.Enabled ? Motion.Ease(Progress) : 1;
+        double settled = _arrival.Value;
         Color back = settled < 1 ? Palette.Mix(_from, field.Back, settled) : field.Back;
         g.Clear(back);
 
         int x = this.Px(26), y = this.Px(22), width = Inner(Width);
-        TextRenderer.DrawText(g, _facts.Title, this.Font(TextSize.Status, true), new Rectangle(x - this.Px(2), y - this.Px(4), width + this.Px(2), Height),
-            Palette.Mix(back, field.Text, 0.2 + 0.8 * settled), Scaling.Wrapped);
+        // The word grows from 94 to 100 percent while it fades in. The sentence below stays still.
+        var word = new Rectangle(x - this.Px(2), y - this.Px(4), width + this.Px(2), TitleHeight(Width) + this.Px(8));
+        void Word(Graphics to, Point at) => TextRenderer.DrawText(
+            to, _facts.Title, this.Font(TextSize.Status, true), new Rectangle(at, word.Size), field.Text, Scaling.Wrapped);
+        if (settled < 1) Shapes.Scaled(g, word, 0.94 + 0.06 * settled, 0.2 + 0.8 * settled, back, to => Word(to, Point.Empty));
+        else Word(g, word.Location);
         y += TitleHeight(Width) + this.Px(4);
         TextRenderer.DrawText(g, _facts.Detail, this.Font(TextSize.Body), new Rectangle(x, y, width, Height), field.Text, Scaling.Wrapped);
 
@@ -178,7 +182,7 @@ internal sealed class StatusBand : Block
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _timer.Dispose();
+        if (disposing) _arrival.Dispose();
         base.Dispose(disposing);
     }
 }

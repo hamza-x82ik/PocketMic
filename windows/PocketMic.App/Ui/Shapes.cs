@@ -1,4 +1,5 @@
 using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 
 namespace PocketMic.App.Ui;
 
@@ -11,6 +12,34 @@ internal static class Shapes
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.Half;
+    }
+
+    /// <summary>
+    /// Draws something smaller, around its middle. Windows cannot draw text in sizes between two
+    /// pixels, so it goes into a picture first and the picture is scaled. A browser does the same.
+    /// </summary>
+    /// <param name="draw">Draws at 0, 0 on the background colour.</param>
+    public static void Scaled(Graphics g, Rectangle area, double scale, double opacity, Color background, Action<Graphics> draw)
+    {
+        if (area.Width <= 0 || area.Height <= 0) return;
+        using var picture = new Bitmap(area.Width, area.Height, PixelFormat.Format32bppPArgb);
+        using (var inside = Graphics.FromImage(picture))
+        {
+            inside.Clear(background);
+            Smooth(inside);
+            draw(inside);
+        }
+        float width = (float)(area.Width * scale), height = (float)(area.Height * scale);
+        float x = area.X + (area.Width - width) / 2, y = area.Y + (area.Height - height) / 2;
+        using var look = new ImageAttributes();
+        look.SetColorMatrix(new ColorMatrix { Matrix33 = (float)opacity });
+        look.SetWrapMode(WrapMode.TileFlipXY);               // no pale edge around the picture
+        var before = g.Save();
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.Half;
+        g.DrawImage(picture, [new PointF(x, y), new(x + width, y), new(x, y + height)],
+            new RectangleF(0, 0, area.Width, area.Height), GraphicsUnit.Pixel, look);
+        g.Restore(before);
     }
 
     public static GraphicsPath Rounded(RectangleF area, float radius)

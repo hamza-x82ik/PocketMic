@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -84,6 +85,13 @@ internal sealed record Palette
 
     private static Color Hex(int rgb) => Color.FromArgb(255, Color.FromArgb(rgb));
 
+    /// <summary>For a button under the mouse.</summary>
+    public static Color Brighter(Color c)
+    {
+        static int More(int part) => Math.Min(255, (int)Math.Round(part * 1.12));
+        return Color.FromArgb(More(c.R), More(c.G), More(c.B));
+    }
+
     /// <summary>A mix of two colours: 0 is only the first, 1 only the second.</summary>
     public static Color Mix(Color a, Color b, double share)
     {
@@ -120,7 +128,10 @@ internal static class Fonts
 /// <summary>Everything moves on one curve. Without animations in Windows nothing moves at all.</summary>
 internal static partial class Motion
 {
-    public const int StatusMs = 400;
+    public const int StatusMs = 400, PressMs = 180, ProgressMs = 1100;
+
+    /// <summary>Time in milliseconds. The preview program replaces it, so that it can save every single step.</summary>
+    public static Func<double> Now { get; set; } = () => Stopwatch.GetTimestamp() * 1000.0 / Stopwatch.Frequency;
 
     public static bool Reduced => !SystemParametersInfo(0x1042, 0, out int on, 0) || on == 0;     // SPI_GETCLIENTAREAANIMATION
 
@@ -140,6 +151,44 @@ internal static partial class Motion
     [LibraryImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SystemParametersInfo(uint action, uint parameter, out int value, uint flags);
+}
+
+/// <summary>
+/// One value that glides to its target and repaints its control on the way. A new target may
+/// come at any time. Then the value turns around where it is, and a shorter way takes less time.
+/// </summary>
+internal sealed class Transition : IDisposable
+{
+    private readonly System.Windows.Forms.Timer _timer = new() { Interval = 10 };
+    private readonly double _msPerUnit;
+    private double _from, _to, _start, _duration;
+
+    /// <param name="ms">The time for the whole way from <paramref name="start"/> to <paramref name="end"/>.</param>
+    public Transition(Control owner, double start, double end, int ms)
+    {
+        (_from, _to, _msPerUnit) = (start, start, ms / Math.Abs(end - start));
+        _timer.Tick += (_, _) =>
+        {
+            if (!Running) _timer.Stop();
+            owner.Invalidate();
+        };
+    }
+
+    public bool Running => Motion.Now() - _start < _duration;
+
+    public double Value => Running ? _from + (_to - _from) * Motion.Ease((Motion.Now() - _start) / _duration) : _to;
+
+    public void GoTo(double target) => Run(Value, target);
+
+    public void Run(double from, double target)
+    {
+        if (from == target && _to == target) return;
+        (_from, _to, _start) = (from, target, Motion.Now());
+        _duration = Motion.Reduced ? 0 : Math.Abs(target - from) * _msPerUnit;
+        _timer.Start();
+    }
+
+    public void Dispose() => _timer.Dispose();
 }
 
 /// <summary>The supplied logo files.</summary>

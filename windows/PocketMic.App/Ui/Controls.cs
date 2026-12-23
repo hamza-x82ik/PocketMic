@@ -60,6 +60,8 @@ internal enum ButtonLook { Main, Soft, Destructive, Link }
 /// <summary>A real Windows button that only looks different, so keyboard and screen readers work as usual.</summary>
 internal sealed class MicButton : Button
 {
+    private const double PressedSize = 0.96;
+    private readonly Transition _size;
     private bool _hover, _pressed;
 
     public MicButton(string text, ButtonLook look, Func<Palette, Color> behind, bool strong = false)
@@ -68,6 +70,7 @@ internal sealed class MicButton : Button
         Text = text;
         Look = look;
         Behind = behind;
+        _size = new Transition(this, 1, PressedSize, Motion.PressMs);
         // With the standard style Windows draws its own dark buttons and ignores OnPaint.
         FlatStyle = FlatStyle.Flat;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer, true);
@@ -89,17 +92,37 @@ internal sealed class MicButton : Button
 
     protected override void OnMouseEnter(EventArgs e) { _hover = true; base.OnMouseEnter(e); Invalidate(); }
     protected override void OnMouseLeave(EventArgs e) { _hover = false; base.OnMouseLeave(e); Invalidate(); }
-    protected override void OnMouseDown(MouseEventArgs e) { _pressed = true; base.OnMouseDown(e); Invalidate(); }
-    protected override void OnMouseUp(MouseEventArgs e) { _pressed = false; base.OnMouseUp(e); Invalidate(); }
+
+    // The look follows the finger. The click itself is the normal one of Windows and never waits for it.
+    protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) Press(true); base.OnMouseDown(e); }
+    protected override void OnMouseUp(MouseEventArgs e) { Press(false); base.OnMouseUp(e); }
+    protected override void OnMouseCaptureChanged(EventArgs e) { if (!Capture) Press(false); base.OnMouseCaptureChanged(e); }
+    protected override void OnKeyDown(KeyEventArgs e) { if (e.KeyCode == Keys.Space) Press(true); base.OnKeyDown(e); }
+    protected override void OnKeyUp(KeyEventArgs e) { if (e.KeyCode == Keys.Space) Press(false); base.OnKeyUp(e); }
+    protected override void OnLostFocus(EventArgs e) { Press(false); base.OnLostFocus(e); }
+    protected override void OnEnabledChanged(EventArgs e) { Press(false); base.OnEnabledChanged(e); }
+
+    private void Press(bool down)
+    {
+        if (_pressed == down) return;
+        _pressed = down;
+        _size.GoTo(down ? PressedSize : 1);
+        Invalidate();
+    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
-        var colors = Palette.Current;
-        var g = e.Graphics;
-        Color behind = Behind(colors);
-        g.Clear(behind);
-        Shapes.Smooth(g);
+        Color behind = Behind(Palette.Current);
+        double size = _size.Value;
+        e.Graphics.Clear(behind);
+        if (size == 1) DrawButton(e.Graphics, behind);
+        else Shapes.Scaled(e.Graphics, ClientRectangle, size, 1, behind, g => DrawButton(g, behind));
+    }
 
+    private void DrawButton(Graphics g, Color behind)
+    {
+        var colors = Palette.Current;
+        Shapes.Smooth(g);
         var (back, text) = Look switch
         {
             ButtonLook.Main => (colors.Action, colors.OnAction),
@@ -107,12 +130,14 @@ internal sealed class MicButton : Button
             ButtonLook.Link => (behind, colors.Text),
             _ => (colors.Raised, colors.Text),
         };
-        if (_hover && Enabled && Look != ButtonLook.Link) back = Palette.Mix(back, colors.Text, 0.08);
+        if (_hover && !_pressed && Enabled && !SystemInformation.HighContrast)
+        {
+            text = Palette.Brighter(text);
+            if (Look != ButtonLook.Link) back = Palette.Brighter(back);
+        }
         if (!Enabled) (back, text) = (Palette.Mix(behind, back, 0.55), Palette.Mix(behind, text, 0.55));
 
-        // Pressed buttons shrink to 96 percent.
         var area = new RectangleF(0, 0, Width, Height);
-        if (_pressed && Enabled && !Motion.Reduced) area.Inflate(-Width * 0.02f, -Height * 0.02f);
         float radius = this.Px(Look == ButtonLook.Main ? 20 : 8);
         if (Look != ButtonLook.Link)
         {
@@ -134,10 +159,15 @@ internal sealed class MicButton : Button
         if (!ShowKeyboardCues) flags |= TextFormatFlags.HidePrefix;
         TextRenderer.DrawText(g, Text, font, ClientRectangle, text, flags);
         if (Look != ButtonLook.Link) return;
-        var size = TextRenderer.MeasureText(g, Text, font, Size.Empty, TextFormatFlags.NoPadding);
-        using var under = new Pen(colors.Outline, Math.Max(1, this.Px(1)));
-        int y = (Height + size.Height) / 2;
-        g.DrawLine(under, (Width - size.Width) / 2, y, (Width + size.Width) / 2, y);
+        var words = TextRenderer.MeasureText(g, Text, font, Size.Empty, TextFormatFlags.NoPadding);
+        using var under = new SolidBrush(colors.Outline);
+        g.FillRectangle(under, (Width - words.Width) / 2, (Height + words.Height) / 2 - 1, words.Width, Math.Max(1, this.Px(1)));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing) _size.Dispose();
+        base.Dispose(disposing);
     }
 }
 

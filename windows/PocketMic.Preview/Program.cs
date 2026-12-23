@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using PocketMic.App.Ui;
@@ -8,41 +7,95 @@ using PocketMic.Core.Server;
 namespace PocketMic.Preview;
 
 /// <summary>
-/// Saves a picture of the main window in every state, with made-up sample values.
-/// Usage: PocketMic.Preview (folder) (dark or light)
+/// Saves pictures of the main window with made-up sample values: every state, and every step
+/// of the animations. Usage: PocketMic.Preview (folder) (dark or light)
 /// It opens no sound device, no network connection and no settings.
 /// </summary>
 internal static partial class Program
 {
+    private const int StepMs = 20;
+
     [STAThread]
     private static void Main(string[] args)
     {
-        string folder = Directory.CreateDirectory(args[0]).FullName;
-        bool dark = args[1] == "dark";
+        string folder = Directory.CreateDirectory(args[0]).FullName, theme = args[1];
+        string motion = Directory.CreateDirectory(Path.Combine(folder, "motion")).FullName;
         ApplicationConfiguration.Initialize();
-        Application.SetColorMode(dark ? SystemColorMode.Dark : SystemColorMode.Classic);
+        Application.SetColorMode(theme == "dark" ? SystemColorMode.Dark : SystemColorMode.Classic);
 
-        foreach (var state in Enum.GetValues<ReceiverState>())
+        // This program moves the clock itself, so the pictures do not depend on the speed of the computer.
+        double now = 0;
+        var realClock = Motion.Now;
+        Motion.Now = () => now;
+
+        using var window = new MicWindow();
+        Change(window, ReceiverState.Waiting);
+        window.Show();
+        Console.WriteLine($"{theme}: {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}, animations {(Motion.Reduced ? "off" : "on")}");
+
+        void Steps(string name, int ms)
         {
-            using var window = new MicWindow();
-            window.View.Show(new MainFacts(state, "Galaxy A32", false, "CABLE Input", 0));
-            window.FitHeight();
-            window.Show();
-            window.ShowState(state.ToString().ToLowerInvariant());
-
-            // One simulated second: a louder sound first, then a steady one.
-            var clock = Stopwatch.StartNew();
-            while (clock.ElapsedMilliseconds < 1000)
+            for (int at = 0; at <= ms; at += StepMs, now += StepMs)
             {
-                double db = state != ReceiverState.Live ? -100 : clock.ElapsedMilliseconds < 500 ? -23 : -25;
-                float peak = db <= -100 ? 0 : (float)Math.Pow(10, db / 20);
-                window.View.ShowLevel(new AudioLevel(peak, peak, false), 0, 0.03);
-                Application.DoEvents();
-                Thread.Sleep(30);
+                Sound(window, StepMs / 1000.0);
+                Save(window, Path.Combine(motion, $"{name} {theme} {at:000}.png"));
             }
-            Save(window, Path.Combine(folder, $"{state} {args[1]}.png"));
-            Console.WriteLine($"{state} {args[1]}: {window.ClientSize.Width} x {window.ClientSize.Height} at {window.DeviceDpi} dpi, {Fonts.Get(TextSize.Status, true, 96).Name}");
+            now += 10_000;
         }
+
+        Save(window, Path.Combine(folder, $"Waiting {theme}.png"));
+        foreach (var (state, name) in new[] {
+            (ReceiverState.Live, "waiting-live"), (ReceiverState.Muted, "live-muted"), (ReceiverState.Live, "muted-live"), (ReceiverState.Waiting, "live-waiting") })
+        {
+            Change(window, state);
+            Steps(name, Motion.StatusMs);
+            for (int i = 0; i < 50; i++) Sound(window, 0.02);
+            Save(window, Path.Combine(folder, $"{state} {theme}.png"));
+        }
+
+        // A real mouse message for the real button: hold it, then let it go.
+        nint button = window.View.Diagnostics.Handle, middle = (15 << 16) | 40;
+        SendMessage(button, 0x0201, 1, middle);              // WM_LBUTTONDOWN
+        Steps("press", Motion.PressMs);
+        SendMessage(button, 0x0202, 0, middle);              // WM_LBUTTONUP
+        Steps("release", Motion.PressMs);
+
+        Motion.Now = realClock;
+        MeasureFrames(window);
+    }
+
+    private static ReceiverState _state;
+
+    private static void Change(MicWindow window, ReceiverState state)
+    {
+        _state = state;
+        window.View.Show(new MainFacts(state, "Galaxy A32", false, "CABLE Input", 0));
+        window.FitHeight();
+        window.ShowState(state.ToString().ToLowerInvariant());
+    }
+
+    /// <summary>A sample level: steady while live, nothing otherwise.</summary>
+    private static void Sound(MicWindow window, double seconds)
+    {
+        float peak = _state == ReceiverState.Live ? (float)Math.Pow(10, -24 / 20.0) : 0;
+        window.View.ShowLevel(new AudioLevel(peak, peak, false), 0, seconds);
+    }
+
+    /// <summary>Plays one status change in real time and counts how often the window really draws it.</summary>
+    private static void MeasureFrames(MicWindow window)
+    {
+        var painted = new List<double>();
+        var band = window.View.Controls[0];
+        band.Paint += (_, _) => painted.Add(Motion.Now());
+        Change(window, ReceiverState.Live);
+        double start = Motion.Now();
+        while (Motion.Now() - start < Motion.StatusMs)
+        {
+            Application.DoEvents();
+            Thread.Sleep(1);
+        }
+        double longest = painted.Zip(painted.Skip(1), (a, b) => b - a).DefaultIfEmpty(0).Max();
+        Console.WriteLine($"Real time: {painted.Count} frames in {Motion.StatusMs} ms, longest gap {longest:F0} ms");
     }
 
     /// <summary>The window draws itself into the picture, with its title bar and without anything behind it.</summary>
@@ -69,6 +122,9 @@ internal static partial class Program
 
     [LibraryImport("dwmapi.dll")]
     private static partial int DwmGetWindowAttribute(nint window, int attribute, out Edges value, int size);
+
+    [LibraryImport("user32.dll", EntryPoint = "SendMessageW")]
+    private static partial nint SendMessage(nint window, int message, nint first, nint second);
 
     [LibraryImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
