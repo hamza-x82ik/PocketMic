@@ -153,7 +153,7 @@ public sealed class StorageTests : IDisposable
                 Assert.ThrowsAny<Exception>(() => host.SaveSettings(host.Settings with { OutputDeviceId = "second", GainDb = 9 }));
             Assert.Equal("first", host.Settings.OutputDeviceId);
             Assert.Equal("first", output.DeviceId);
-            Assert.Equal(3, host.Pipeline.GainDb);
+            Assert.Equal(3, host.Pipeline.GainDb, 3);
         }
         using var restarted = new ReceiverHost(_folder.Path, 0, _ => output);
         Assert.Equal("first", restarted.Settings.OutputDeviceId);

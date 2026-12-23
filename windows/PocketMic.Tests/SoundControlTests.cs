@@ -43,8 +43,13 @@ public class SoundControlTests
     private static JitterBuffer Phone(short value = Voice)
     {
         var buffer = new JitterBuffer(48000, JitterOptions.WiFi);
-        for (int i = 0; i < 8; i++) buffer.Write(AudioTests.Constant(480, value));
+        Speak(buffer, value);
         return buffer;
+    }
+
+    private static void Speak(JitterBuffer buffer, short value = Voice)
+    {
+        for (int i = 0; i < 8; i++) buffer.Write(AudioTests.Constant(480, value));
     }
 
     private float[] Play()
@@ -94,6 +99,7 @@ public class SoundControlTests
         var result = await RunTest(during: () => _sound.BeginSession(buffer));
         Assert.False(result.Passed);
         Assert.Contains("the phone connected", result.Message);
+        Speak(buffer);                                     // the pretend recording may have used up the first words
         AssertHears(Voice);                                // the end of the test did not switch the device off
         _sound.EndSession(buffer);
         AssertNobodyPlays();
