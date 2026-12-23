@@ -65,13 +65,34 @@ two more moments at which it is refreshed (the laptop's name is known, another a
 returns the microphone). One rule is new, also on the owner's request: the command Unmute is
 ignored while the phone is locked. Mute, Stop and everything else are as before.
 
-## For the audit of the backend
+## For the audit of the backend: sound lost right after the start
 
-The end-to-end test failed once, for `9c349de`: "44.1 kHz stream: 17 frames missing at the start".
-10 are allowed. The sender had dropped 17 frames in its first second. It passed in the runs before
-and after. Neither `android/core`, `android/sender-cli`, `windows/PocketMic.Core` nor the test has
-changed between `1ff1b56` and `1e43b58`. A slow start on GitHub's machine is likely, but not proven. The limit was
-not changed.
+**An open fault. It was first reported here as a single event, which was wrong.** The logs of all
+25 finished end-to-end runs of this branch show three failures of the same kind:
+
+| Commit | Scenario | Frames missing at the start (10 are allowed, one is 10 ms) |
+|---|---|---|
+| `11c3c5b` | 44.1 kHz | 21 |
+| `9c349de` | 44.1 kHz | 17 |
+| `21ac098` | 48 kHz | 37 |
+
+Smaller losses of 1 to 9 frames passed in four more scenarios. `b77f19c` on `fix/codex-audit` dropped 4.
+
+- The missing frames were dropped by the sender (`dropped` has the same number), because its queue
+  holds 100 ms. So the "net" thread wrote nothing for up to about half a second after `ready`.
+- It happens only at the first start of a scenario. Nothing was lost later in these runs.
+- For `21ac098` the first round trip took 99 ms, later ones about 0.6 ms. The sender's own
+  clock was up to 83 ms late.
+- `android/core`, `android/sender-cli`, `windows/PocketMic.Core` and the test have not changed since
+  `1ff1b56`, except for the new name in texts and a few comments.
+
+Possible causes, **none proven**: several Java programs start at the same time on GitHub's machine;
+the first message is slow because the code is loaded for the first time; the receiver opens its
+output before it reads. The last two could also happen on a real phone. Then up to half a second
+of the first words would be missing.
+
+The limit and the code were not changed. Suggestion: measure the times between READY, the first
+write and the first read, with one scenario alone and with all of them together.
 
 ## Where to look
 
