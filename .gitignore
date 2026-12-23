@@ -52,3 +52,6 @@ HANDOFF.md
 # Third-party driver packages must never be redistributed
 VBCABLE*/
 VBCABLE*
+
+# Fonts for the preview pictures. Not part of the app.
+android/ui-preview/fonts/
