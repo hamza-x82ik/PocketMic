@@ -62,9 +62,12 @@ All names, addresses and levels in the pictures are made-up samples.
 - **Notification.** It is always there during a session. Android shows it closed at first, with
   the status only. One tap on the small arrow opens it with the two buttons.
 - Both take their words from one place, `ui/SessionCard.kt`.
-- The notification also stays visible, with the laptop's name and the buttons, if private
-  notifications are hidden on the lock screen. Whoever holds the locked phone can press the
-  buttons, as in the design.
+- **Unmute needs the owner.** On a locked phone, Unmute asks for the PIN or finger first, on the
+  page and in the notification. The service also refuses the command itself while the phone is
+  locked. Mute and Stop work at once. In the design, Unmute did not ask. The owner decided this.
+- **Hidden details.** If the user hides the contents of notifications on the lock screen, the
+  notification has only one line with the status, Mute or Unmute and Stop, and nothing names the
+  laptop. The page then says "Sending to your laptop".
 
 ## Animations
 
@@ -103,10 +106,10 @@ browser. In real time the Windows window drew 20 pictures in 400 ms on GitHub's 
 | What | Where | Result |
 |---|---|---|
 | Windows tests, 11 of them new for the window | GitHub | 129 of 129 pass |
-| Phone screens: mute, stop, back, texts, level meter, lock-screen page | GitHub and laptop | 21 of 21 pass |
+| Phone screens: mute, stop, back, texts, level meter, lock-screen page | GitHub and laptop | 22 of 22 pass |
 | Phone core (55 tests), Android lint, debug and release app | GitHub | Pass |
 | App on an Android 13 emulator, unchanged tests with the new screens | GitHub | 21 of 21 pass |
-| Lock-screen page and notification on that emulator, locked with a PIN, real taps | GitHub | 11 of 11 pass |
+| Lock-screen page and notification on that emulator, locked with a PIN, real taps | GitHub | 18 of 18 pass |
 | Phone code to Windows receiver | GitHub | 6 of 6 pass, simulated sound |
 | Store package installs, starts and uninstalls | GitHub | Pass, test signature only |
 | QR code in the pictures (dark, light, large text, 150 % scale, contrast theme) | Laptop | All 5 readable |
@@ -116,8 +119,8 @@ What the new tests protect: mute counts one frame after Start; a second tap that
 before the screen has changed stays muted; Stop is there in every state of a session; only real
 sound looks live; the output chooser never picks by itself and Enter never chooses
 loudspeakers; Escape closes every dialog; everything fits into the window. On the locked
-phone: no sound after Mute, also after reconnecting; Stop ends the session; a wrong PIN does not
-unlock; there is no page without a session or if another app was open; nothing but its buttons
+phone: no sound after Mute, also after reconnecting; Stop ends the session; Unmute does nothing
+without the right PIN; hidden details stay hidden; a wrong PIN does not unlock; there is no page without a session or if another app was open; nothing but its buttons
 can be pressed; the screen still turns off; buttons keep their size with text of 200 %.
 
 ## Not checked
@@ -132,10 +135,10 @@ can be pressed; the screen still turns off; buttons keep their size with text of
 
 ## Known weaknesses
 
-- The app still says "No lock-screen controls" if notifications are off. That is now only true
-  if another app is open when the phone is locked. The words are those of the design.
 - If the button has already changed from Mute to Unmute, a second tap unmutes. That was
-  always so, and the design forbids ignoring taps.
+  always so, and the design forbids ignoring taps. On a locked phone it asks for the PIN.
+- The one-line notification for hidden details lets its text grow by 10 % at most. Otherwise
+  both buttons would not fit.
 - "Connection lost" on Windows stays for up to 60 seconds, even if the phone was stopped
   meanwhile. Windows cannot know that.
 - With text of 200 % most Windows pages have to scroll.

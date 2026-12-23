@@ -21,6 +21,7 @@ This project follows [Semantic Versioning](https://semver.org/).
   themes, screen readers, keyboard, and reduced motion. See UI_REPORT.md.
 - A page on the phone's lock screen with the status, Mute, Stop and Unlock, if PocketMic was
   open when the phone was locked. The notification has a new card with the same buttons.
+- Guide and checklist for the first test on a Samsung Galaxy A32.
 - The PC can cancel the test of the microphone path and says for a minute that a
   connection was lost.
 
@@ -32,6 +33,8 @@ This project follows [Semantic Versioning](https://semver.org/).
   program follows the same rules.
 - The window and the console program can no longer run at the same time.
 - The phone app says when its notification, and with it the Stop button, is hidden.
+- On a locked phone, Unmute needs the PIN or fingerprint. Mute and Stop do not.
+- The lock screen does not name the laptop if the user hides the contents of notifications there.
 - Automatic tests judge every 50 ms of the sound and every required certification check.
   A missing or impossible measurement is a failure.
 

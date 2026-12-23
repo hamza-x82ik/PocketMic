@@ -11,8 +11,12 @@ Branch `feature/native-ui`, based on `1ff1b56` (`fix/codex-audit`). Not merged. 
 | `5eb5df8`, `8b7f7ff` | The card in the notification |
 | `a5c9260` | PocketMic's own page on the lock screen |
 | `9ae6974`, `e1cdff0`, `7d50590` | Corrections of the new lock-screen tests |
+| `4547dfd` | Unmute on a locked phone needs the PIN or finger. Hidden details stay hidden |
+| `cb35400` | Correct text if notifications are off |
+| `77cc114` | Dark colour of the notification without details |
+| `f9c47ff`, `9c349de`, `e564786`, `b7f7da6` | Tests for these points and corrections of the tests |
 
-Tests and pictures belong to `229f9d0`, those of the lock screen to `7d50590`.
+Tests and pictures belong to `229f9d0`, those of the lock screen to `b7f7da6`.
 
 ## Not changed
 
@@ -24,7 +28,16 @@ No existing test was changed. `android/app/src/androidTest` only has new files.
 
 `MicService.kt` changed only for the notification, as the owner asked: its look and texts, and
 two more moments at which it is refreshed (the laptop's name is known, another app takes or
-returns the microphone). Its two actions, their commands and everything else are as before.
+returns the microphone). One rule is new, also on the owner's request: the command Unmute is
+ignored while the phone is locked. Mute, Stop and everything else are as before.
+
+## For the audit of the backend
+
+The end-to-end test failed once, for `9c349de`: "44.1 kHz stream: 17 frames missing at the start".
+10 are allowed. The sender had dropped 17 frames in its first second. It passed in the runs before
+and after. Neither `android/core`, `android/sender-cli`, `windows/PocketMic.Core` nor the test has
+changed since `1ff1b56`. A slow start on GitHub's machine is likely, but not proven. The limit was
+not changed.
 
 ## Where to look
 
@@ -32,6 +45,8 @@ returns the microphone). Its two actions, their commands and everything else are
 |---|---|
 | `android/.../MainActivity.kt`, `RealBackend.kt` | Do the screens only show what `MicService` reports? Do Mute and Unmute send fixed values, never "the opposite"? |
 | `android/.../LockActivity.kt` | Can the page be shown without a lock, a session or an open app? Can anything but its buttons be reached? Does every way of unlocking close it? |
+| `UnmuteActivity.kt`, `LockActivity.unmute`, `ACTION_UNMUTE` in `MicService.kt` | Is there any way to unmute a locked phone without the PIN or finger? |
+| `LockActivity.mayShowDetails`, the public version in `MicService.notification` | Can the laptop's name still appear if details are hidden? |
 | `MicService.kt`, from `updateNotification` on | Is really only the notification different? |
 | `android/.../ui/HomeStates.kt` | Is every sentence about the microphone true, also while starting and stopping? |
 | `windows/PocketMic.App/MainForm.cs` | Is a saved output never replaced? Is a failed save rolled back? Does hiding the window end pairing and the test? |

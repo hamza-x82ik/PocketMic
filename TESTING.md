@@ -24,7 +24,7 @@ Some of them replace the microphone by a pretend one that "speaks" numbers and c
 be held while it opens. They press the real Mute buttons on the screen and in the
 notification, and then look at the numbers that arrive at the simulated laptop.
 
-`NotificationCardTest` and `LockPageTest` lock the emulator with a PIN and tap the buttons on
+`NotificationCardTest`, `LockPageTest` and `LockPageWithoutNotificationsTest` lock the emulator with a PIN and tap the buttons on
 the lock screen. They replace the PIN of the device, so never run them on a phone in use. The
 normal command leaves them out. The GitHub job starts them on their own.
 
@@ -42,7 +42,9 @@ Bluetooth, VB-CABLE or phone behaviour.
 ## Physical checklist
 
 New to this? Follow [docs/PHYSICAL_TESTING.md](docs/PHYSICAL_TESTING.md), which
-explains every step. The list below is the complete short version.
+explains every step. For the new phone screens on a Galaxy A32, see
+[docs/INSTALL_A32.md](docs/INSTALL_A32.md) and [docs/A32_CHECKLIST.md](docs/A32_CHECKLIST.md).
+The list below is the complete short version.
 
 Write down date, versions, phone, PC and result. Use headphones on the PC.
 
