@@ -31,6 +31,7 @@ internal static partial class Program
         using var window = new MicWindow();
         Change(window, ReceiverState.Waiting);
         window.Show();
+        Cursor.Position = new Point(5000, 5000);             // the pointer would light up what is under it
         Note($"{theme}: {window.DeviceDpi} dpi, text size {Fonts.TextFactor:P0}, {Fonts.Get(TextSize.Status, true, 96).Name}, animations in Windows are {(Motion.Reduced ? "off" : "on")}, contrast theme {SystemInformation.HighContrast}");
         Motion.Forced = true;
         Samples.SaveAll(window, name => Save(window, Path.Combine(folder, $"{name} {theme}.png")), seconds => { now += seconds * 1000; });

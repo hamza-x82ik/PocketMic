@@ -123,7 +123,7 @@ internal sealed class PairPage : Page
         {
             _buttons = new ButtonRow(false, NewCode, NewCodeNow);
             _buttons.SetShown(NewCodeNow, false);
-            _expired.Visible = false;
+            (_expired.Visible, _expired.Middle) = (false, true);
             Controls.AddRange([_image, _expired, _todo, _time, _buttons]);
         }
 

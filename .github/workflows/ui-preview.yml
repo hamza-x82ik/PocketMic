@@ -56,7 +56,17 @@ jobs:
         if: always()
         with:
           name: ui-preview-windows
-          path: dist/preview*
+          path: dist/preview/*.*
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ui-preview-windows-motion
+          path: dist/preview/motion
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ui-preview-windows-large-and-contrast
+          path: dist/preview-*
 
   phone:
     name: Phone interface tests

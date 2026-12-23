@@ -158,4 +158,17 @@ public class WindowTests
                 Assert.True(part.Parent!.ClientRectangle.Width >= part.Right && part.Left >= 0, $"{part.GetType().Name} {part.Text} is too wide");
         }
     });
+
+    [Fact]
+    public void AScrollBarLeavesNoEmptyStripBehind() => OnWindow(window =>
+    {
+        var band = window.View.Controls[0];
+        window.MinimumSize = Size.Empty;
+        window.Height = 330;
+        Application.DoEvents();
+        Assert.True(band.Width < window.ClientSize.Width, "The scroll bar needs its own space.");
+        window.FitHeight();
+        Application.DoEvents();
+        Assert.Equal(window.ClientSize.Width, band.Width);
+    });
 }

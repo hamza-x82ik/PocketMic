@@ -20,6 +20,9 @@ internal class Stack : Block
     public double Gap { get; init; } = 14;
     public Padding Inside { get; init; } = Padding.Empty;
 
+    /// <summary>Puts the parts in the middle if there is more space than they need.</summary>
+    public bool Middle { get; set; }
+
     /// <param name="parts">Every one has to be an <see cref="IPart"/>.</param>
     public Stack Add(params Control[] parts)
     {
@@ -56,6 +59,9 @@ internal class Stack : Block
     {
         base.OnLayout(e);
         Arrange(Width, true);
+        if (!Middle) return;
+        int above = (Height - HeightFor(Width)) / 2;
+        foreach (Control part in Controls) part.Top += above;
     }
 
     protected override void OnPaintBackground(PaintEventArgs e)

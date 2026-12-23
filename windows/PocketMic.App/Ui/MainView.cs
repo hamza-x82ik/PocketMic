@@ -37,8 +37,11 @@ internal abstract class Page : ScrollableControl
     protected override void OnLayout(LayoutEventArgs e)
     {
         if (Controls.Count == 0) return;                     // the page is still being created
-        AutoScrollMinSize = new Size(0, HeightFor(ClientSize.Width));
-        int width = ClientSize.Width, y = AutoScrollPosition.Y;
+        // Windows removes a scroll bar only after this. So look at the real space, not at what is left now.
+        int width = Width;
+        if (HeightFor(width) > Height) width -= SystemInformation.GetVerticalScrollBarWidthForDpi(DeviceDpi);
+        AutoScrollMinSize = new Size(0, HeightFor(width));
+        int y = AutoScrollPosition.Y;
         foreach (var (block, top, side) in Blocks())
         {
             y += top;
@@ -231,7 +234,8 @@ internal sealed class StatusBand : Block
     }
 
     private int Inner(int width) => width - 2 * this.Px(26);
-    private int TitleHeight(int width) => this.TextHeight(_facts?.Title ?? "", TextSize.Status, true, Inner(width)) - this.Px(8);
+    private int TitleHeight(int width) => 
+        Shapes.Lines(_facts?.Title ?? "", this.Font(TextSize.Status, true), Inner(width) + this.Px(2)) * this.Font(TextSize.Status, true).Height - this.Px(8);
     private int DetailHeight(int width) => this.TextHeight(_facts?.Detail ?? "", TextSize.Body, false, Inner(width)) + this.Px(1);
     private Rectangle Bar(int width) =>
         new(this.Px(26), this.Px(22 + 4 + 14) + TitleHeight(width) + DetailHeight(width), Inner(width), this.Px(16));
@@ -263,8 +267,8 @@ internal sealed class StatusBand : Block
         int x = this.Px(26), y = this.Px(22), width = Inner(Width);
         // The word grows from 94 to 100 percent while it fades in. The sentence below stays still.
         var word = new Rectangle(x - this.Px(2), y - this.Px(4), width + this.Px(2), TitleHeight(Width) + this.Px(8));
-        void Word(Graphics to, Point at) => TextRenderer.DrawText(
-            to, _facts.Title, this.Font(TextSize.Status, true), new Rectangle(at, word.Size), field.Text, Scaling.Wrapped);
+        void Word(Graphics to, Point at) =>
+            Shapes.Text(to, _facts.Title, this.Font(TextSize.Status, true), field.Text, new Rectangle(at, word.Size));
         if (settled < 1) Shapes.Scaled(g, word, 0.94 + 0.06 * settled, 0.2 + 0.8 * settled, back, to => Word(to, Point.Empty));
         else Word(g, word.Location);
         y += TitleHeight(Width) + this.Px(4);

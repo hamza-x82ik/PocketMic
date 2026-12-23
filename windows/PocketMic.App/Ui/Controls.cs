@@ -1,3 +1,4 @@
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
 
 namespace PocketMic.App.Ui;
@@ -163,9 +164,7 @@ internal sealed class MicButton : Button
         }
 
         var font = this.Font(TextSize.Body, Strong);
-        var flags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
-        if (!ShowKeyboardCues) flags |= TextFormatFlags.HidePrefix;
-        TextRenderer.DrawText(g, Text, font, ClientRectangle, text, flags);
+        Shapes.Text(g, Text, font, text, ClientRectangle, middle: true, ShowKeyboardCues ? HotkeyPrefix.Show : HotkeyPrefix.Hide);
         if (Look != ButtonLook.Link) return;
         var words = TextRenderer.MeasureText(g, Text, font, Size.Empty, TextFormatFlags.NoPadding);
         using var under = new SolidBrush(colors.Outline);

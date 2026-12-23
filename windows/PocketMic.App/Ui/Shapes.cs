@@ -13,8 +13,43 @@ internal static class Shapes
     {
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.PixelOffsetMode = PixelOffsetMode.Half;
-        // Grey edges on letters. Coloured edges would become visible when a text changes its size.
+    }
+
+    /// <summary>
+    /// Text that can change its size: the status word and the labels of buttons. Windows gives
+    /// letters coloured edges, and those would become visible while the text grows. So these
+    /// letters get grey edges, also when nothing moves. All other text is normal Windows text.
+    /// </summary>
+    public static void Text(Graphics g, string text, Font font, Color color, RectangleF area, bool middle = false,
+        HotkeyPrefix keys = HotkeyPrefix.None)
+    {
+        using var format = Format(middle, keys);
+        using var ink = new SolidBrush(color);
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        g.TextContrast = 0;                                  // otherwise dark letters look thin
+        g.DrawString(text, font, ink, area, format);
+        g.TextRenderingHint = TextRenderingHint.SystemDefault;
+    }
+
+    /// <summary>How many lines <see cref="Text"/> needs.</summary>
+    public static int Lines(string text, Font font, int width)
+    {
+        using var paper = new Bitmap(1, 1);
+        using var g = Graphics.FromImage(paper);
+        g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+        using var format = Format(false, HotkeyPrefix.None);
+        g.MeasureString(text, font, new SizeF(width, 10_000), format, out _, out int lines);
+        return Math.Max(1, lines);
+    }
+
+    private static StringFormat Format(bool middle, HotkeyPrefix keys)
+    {
+        var format = new StringFormat(StringFormat.GenericTypographic) { HotkeyPrefix = keys };
+        format.FormatFlags &= ~StringFormatFlags.LineLimit;
+        if (!middle) return format;
+        format.FormatFlags |= StringFormatFlags.NoWrap;
+        (format.Alignment, format.LineAlignment) = (StringAlignment.Center, StringAlignment.Center);
+        return format;
     }
 
     /// <summary>
