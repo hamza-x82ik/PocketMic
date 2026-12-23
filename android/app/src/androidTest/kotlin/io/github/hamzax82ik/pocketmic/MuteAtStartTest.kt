@@ -121,6 +121,7 @@ class MuteAtStartTest {
             val waiting = ArrayDeque(listOfNotNull(automation.rootInActiveWindow))
             while (waiting.isNotEmpty()) {
                 val node = waiting.removeFirst()
+                node.refresh()                             // Android may hand out an old copy
                 if (node.text?.toString().orEmpty().trim() in texts) return node
                 for (i in 0 until node.childCount) node.getChild(i)?.let { waiting += it }
             }
@@ -338,8 +339,9 @@ class MuteAtStartTest {
         startWithHeldMicrophone(count)
         until("a button on the screen") { screen.shown() != null }
         until("a button in the notification") { notification.shown() != null }
-        Thread.sleep(300)
-        assertEquals("Mute" to "Mute", screen.shown() to notification.shown())
+        Thread.sleep(500)
+        assertEquals("the app's own mute value", false, MicService.muted.value)
+        assertEquals("the buttons on the screen and in the notification", "Mute" to "Mute", screen.shown() to notification.shown())
         opening.countDown()
         until("live") { MicService.state.value is SessionState.Live }
         until("sound") { audio().size > 20 }
