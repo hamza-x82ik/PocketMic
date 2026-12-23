@@ -41,6 +41,14 @@ public sealed class Resampler
         _available = HalfTaps;                 // start with a little silence before the first sample
     }
 
+    /// <summary>Forgets all sound from before and starts with silence again.</summary>
+    public void Reset()
+    {
+        Array.Clear(_input);
+        _available = HalfTaps;
+        _position = 0;
+    }
+
     /// <summary>Relative speed correction, for example 0.001 plays 0.1 % faster.</summary>
     public double Correction { get; set; }
 

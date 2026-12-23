@@ -23,7 +23,8 @@ internal sealed class MainForm : Form
     private readonly Icon _waitingIcon = MicIcon.Create(Color.SlateGray, false);
     private readonly Icon _liveIcon = MicIcon.Create(Color.SeaGreen, false);
     private readonly Icon _mutedIcon = MicIcon.Create(Color.Firebrick, true);
-    private bool _loadingDevices, _quitting, _hintShown;
+    private bool _loadingDevices, _savingSettings, _testing, _forgetting, _quitting, _hintShown;
+    private string? _choiceProblem;
     private int _tick;
 
     public MainForm(ReceiverHost host)
@@ -57,36 +58,65 @@ internal sealed class MainForm : Form
         _tray.DoubleClick += (_, _) => ShowWindow();
 
         _gain.Value = (int)Math.Clamp(_host.Settings.GainDb, _gain.Minimum, _gain.Maximum);
-        _gain.ValueChanged += (_, _) => { _host.SaveSettings(_host.Settings with { GainDb = _gain.Value }); ShowGain(); };
+        _gain.ValueChanged += (_, _) => { Save(_host.Settings with { GainDb = _gain.Value }); ShowGain(); };
         _devices.SelectedIndexChanged += (_, _) => DeviceChosen();
         _devices.DropDown += (_, _) => LoadDevices();
         _pair.Click += (_, _) => { using var dialog = new PairingForm(_host); dialog.ShowDialog(this); };
         _test.Click += async (_, _) => await RunTestAsync();
-        _forget.Click += (_, _) => ForgetPhone();
+        _forget.Click += async (_, _) => await ForgetPhoneAsync();
         _diagnosticsButton.Click += (_, _) => _diagnostics.Visible = !_diagnostics.Visible;
         _timer.Tick += (_, _) => UpdateView();
 
         ShowGain();
         LoadDevices();
-        // The virtual cable is a safe automatic choice. Speakers never are.
-        if (_host.Settings.OutputDeviceId is null && AudioDevices.Suggest(AudioDevices.Playback()) is { } cable)
-        {
-            _host.SaveSettings(_host.Settings with { OutputDeviceId = cable.Id });
-            LoadDevices();
-        }
+        UpdateView();
         _host.Start();
         _timer.Start();
     }
 
     private void LoadDevices()
     {
-        _loadingDevices = true;
         var list = AudioDevices.Playback();
+        var choice = DeviceChoice.Resolve(list, _host.Settings.OutputDeviceId, _host.Settings.OutputDeviceName);
+        // The only virtual cable is a safe automatic choice. Speakers never are, and
+        // a device that the user chose earlier is never replaced.
+        if (_host.Settings.OutputDeviceId is null && choice.Device is { } cable) SelectOutput(cable);
+        _choiceProblem = choice.Problem;
+
+        _loadingDevices = true;
         _devices.Items.Clear();
         foreach (var d in list) _devices.Items.Add(d);
         _devices.SelectedItem = list.FirstOrDefault(d => d.Id == _host.Settings.OutputDeviceId);
         _loadingDevices = false;
         ShowDeviceHint();
+    }
+
+    /// <summary>Notices a cable that was just installed or plugged in, without a restart of PocketMic.</summary>
+    private void RefreshDevices()
+    {
+        if (_devices.DroppedDown || _testing) return;
+        if (!AudioDevices.Playback().SequenceEqual(_devices.Items.Cast<AudioDevice>())) LoadDevices();
+    }
+
+    private void SelectOutput(AudioDevice device) =>
+        Save(_host.Settings with { OutputDeviceId = device.Id, OutputDeviceName = device.Name });
+
+    /// <summary>If the disk refuses, nothing changes, and the window shows the old values again.</summary>
+    private void Save(ReceiverSettings settings)
+    {
+        if (_savingSettings) return;
+        _savingSettings = true;
+        try
+        {
+            _host.SaveSettings(settings);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _gain.Value = (int)Math.Clamp(_host.Settings.GainDb, _gain.Minimum, _gain.Maximum);
+            MessageBox.Show(this, $"The setting could not be saved, so it was not changed.\n\n{e.Message}", "PocketMic",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        finally { _savingSettings = false; }
     }
 
     private void DeviceChosen()
@@ -99,8 +129,8 @@ internal sealed class MainForm : Form
             LoadDevices();
             return;
         }
-        _host.SaveSettings(_host.Settings with { OutputDeviceId = device.Id });
-        ShowDeviceHint();
+        SelectOutput(device);
+        LoadDevices();
     }
 
     private void ShowDeviceHint()
@@ -122,27 +152,40 @@ internal sealed class MainForm : Form
             MessageBox.Show(this, "Choose an output device first.", "PocketMic");
             return;
         }
-        _test.Enabled = false;
+        _testing = true;
+        _test.Enabled = _devices.Enabled = false;
         _test.Text = "Testing...";
         try
         {
-            var result = await RoutingTest.RunAsync(_host.Output, _host.Pipeline, device);
-            if (IsDisposed) return;
+            var result = await RoutingTest.RunAsync(_host.Sound, _host.Output, device);
+            if (IsDisposed || _quitting) return;
             MessageBox.Show(this, $"{(result.Passed ? "Passed" : "Failed")}: {result.Message}\n\nRecorded from: {result.RecordedFrom}\nLevel: {result.LevelDb:F0} dB",
                 "PocketMic", MessageBoxButtons.OK, result.Passed ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
         }
         finally
         {
-            _test.Enabled = true;
-            _test.Text = "Test microphone path";
+            _testing = false;
+            if (!IsDisposed)
+            {
+                _test.Text = "Test microphone path";
+                _devices.Enabled = true;
+                UpdateView();
+            }
         }
     }
 
-    private void ForgetPhone()
+    private async Task ForgetPhoneAsync()
     {
-        if (_host.Devices.Device is not { } device) return;
-        if (MessageBox.Show(this, $"Forget {device.Name}? It must be paired again before it can connect.", "PocketMic",
-                MessageBoxButtons.YesNo) == DialogResult.Yes) _host.Server.ForgetDevice();
+        string name = _host.Devices.Device?.Name ?? "the phone";
+        if (MessageBox.Show(this, $"Forget {name}? It must be paired again before it can connect.", "PocketMic",
+                MessageBoxButtons.YesNo) != DialogResult.Yes) return;
+        _forgetting = true;
+        _forget.Enabled = false;
+        bool permanent = await Task.Run(_host.Server.ForgetDevice);        // the disk may need a second
+        _forgetting = false;
+        if (permanent || IsDisposed) return;
+        MessageBox.Show(this, "The phone was disconnected and cannot connect now. But its pairing file could not be deleted, so it could connect again after a restart of PocketMic."
+            + "\n\nPress Forget phone again in a moment.", "PocketMic", MessageBoxButtons.OK, MessageBoxIcon.Warning);
     }
 
     private void UpdateView()
@@ -151,22 +194,21 @@ internal sealed class MainForm : Form
         if (_tick++ % 10 != 0) return;                     // the texts need only two updates per second
 
         var state = _host.Server.State;
-        var session = _host.Server.CurrentSession;
-        string? problem = session is not null || _host.Devices.Device is not null ? _host.Output.Problem : null;
+        if (_tick % 40 == 1 && state == ReceiverState.Waiting) RefreshDevices();
         var device = _host.Devices.Device;
-        (_title.Text, _detail.Text) = (state, problem, device) switch
-        {
-            (_, { } p, _) => ("Sound problem", p),
-            (ReceiverState.Live, _, _) => ("Live", $"{session?.DeviceName} is your microphone over {TransportName(session?.Transport)}."),
-            (ReceiverState.Muted, _, _) => ("Muted", $"{session?.DeviceName} is connected but muted."),
-            (_, _, null) => ("Not paired", "Choose Pair phone to connect your phone."),
-            _ => ("Waiting", $"Press Start in PocketMic on {device.Name}."),
-        };
-        var icon = problem is not null || state == ReceiverState.Muted ? _mutedIcon : state == ReceiverState.Live ? _liveIcon : _waitingIcon;
+        string? outputProblem = _host.Output.Problem;
+        if (state == ReceiverState.Waiting && outputProblem is not null) outputProblem = _choiceProblem ?? outputProblem;
+        string? storageProblem = _host.Devices.ForgetIncomplete
+            ? "The forgotten phone could connect again after a restart. Press Forget phone once more." : _host.Devices.Problem;
+        var status = ReceiverStatus.Describe(state, _host.Server.CurrentSession, device?.Name, outputProblem, storageProblem);
+        (_title.Text, _detail.Text) = (status.Title, status.Detail);
+        _pair.Enabled = status.CanPair;
+        _test.Enabled = status.CanTest && !_testing;
+        var icon = status.Mood switch { StatusMood.Attention => _mutedIcon, StatusMood.Good => _liveIcon, _ => _waitingIcon };
         if (_tray.Icon != icon) _tray.Icon = Icon = icon;
         string tip = "PocketMic: " + _title.Text;
         if (_tray.Text != tip) _tray.Text = tip;
-        _forget.Enabled = device is not null;
+        _forget.Enabled = !_forgetting && (device is not null || _host.Devices.ForgetIncomplete);
         if (Visible && _diagnostics.Visible) ShowDiagnostics();
     }
 
@@ -181,7 +223,7 @@ internal sealed class MainForm : Form
         foreach (var a in TcpTransport.LocalAddresses()) lines.Add($"Address:    {a.Address} ({a.Adapter})");
         if (_host.Server.LastSession is { } s)
         {
-            lines.Add($"Format:     {s.SampleRate} Hz over {TransportName(s.Transport)}, since {s.ConnectedAt:HH:mm:ss}");
+            lines.Add($"Format:     {s.SampleRate} Hz over {ReceiverStatus.Transport(s)}, since {s.ConnectedAt:HH:mm:ss}");
             lines.Add($"Buffer:     {s.Buffer.DepthMs:F0} of {s.Buffer.TargetMs:F0} ms, device {_host.Output.LatencyMs:F0} ms");
             lines.Add($"Problems:   {s.MissingFrames} lost frames, {s.Buffer.Underflows} gaps, {s.Buffer.DroppedSamples * 1000 / s.SampleRate} ms skipped");
             lines.Add($"Round trip: {s.RoundTripMs:F1} ms, clock correction {_host.Pipeline.CorrectionPpm:F0} ppm");
@@ -190,8 +232,6 @@ internal sealed class MainForm : Form
         string text = string.Join(Environment.NewLine, lines) + Environment.NewLine + _host.RecentLog;
         if (_diagnostics.Text != text) _diagnostics.Text = text;
     }
-
-    private static string TransportName(TransportKind? kind) => kind == TransportKind.Bluetooth ? "Bluetooth" : "Wi-Fi";
 
     private void ShowWindow()
     {

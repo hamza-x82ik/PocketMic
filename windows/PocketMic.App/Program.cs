@@ -24,6 +24,10 @@ internal static class Program
             using var form = new MainForm(host);
             Application.Run(form);
         }
+        catch (ReceiverBusyException e)
+        {
+            MessageBox.Show(e.Message, "PocketMic");
+        }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException)
         {
             MessageBox.Show($"PocketMic could not open its settings folder or identity file.\n\n{e.Message}", "PocketMic",

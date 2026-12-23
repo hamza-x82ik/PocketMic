@@ -18,6 +18,7 @@ public sealed class ServerTests : IAsyncLifetime
     private readonly CancellationTokenSource _stop = new();
     private readonly PairingManager _pairing = new(TimeProvider.System);
     private readonly PlaybackPipeline _pipeline = new();
+    private readonly FakeOutput _output = new();
     private readonly List<string> _log = [];
     private DeviceStore _devices = null!;
     private ReceiverIdentity _identity = null!;
@@ -30,7 +31,7 @@ public sealed class ServerTests : IAsyncLifetime
         _identity = ReceiverIdentity.LoadOrCreate(_folder.Path);
         _devices = new DeviceStore(_folder.Path);
         void Log(string line) { lock (_log) _log.Add(line); }
-        _server = new ReceiverServer(_identity, _devices, _pairing, _pipeline, Log);
+        _server = new ReceiverServer(_identity, _devices, _pairing, new SoundControl(_pipeline, _output), Log);
         _tcp = new TcpTransport(_server, _identity.Fingerprint, 0, Log);
         _running = _tcp.RunAsync(_stop.Token);
         await Until(() => _tcp.Problem is null);

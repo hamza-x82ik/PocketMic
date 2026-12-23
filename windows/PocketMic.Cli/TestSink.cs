@@ -8,10 +8,10 @@ namespace PocketMic.Cli;
 
 /// <summary>
 /// Stands in for a sound card in automated tests. It pulls audio at the normal
-/// speed and measures every 50 ms how much of it is the test tone. It
-/// only measures. tests/e2e/checks.mjs decides whether the result is good.
+/// speed and measures every 50 ms how much of it is the test tone. Like a real
+/// device it plays only while it is active. It only measures. tests/e2e/checks.mjs decides whether the result is good.
 /// </summary>
-internal sealed class TestSink : IDisposable
+internal sealed class TestSink : IAudioOutput
 {
     private const int Rate = 48000, Callback = 480, Block = 2400, BlocksPerRow = 20;
     private const double Tone = 1020;                     // Hz, sent by sender-cli
@@ -19,19 +19,27 @@ internal sealed class TestSink : IDisposable
     private sealed record Measured(float[] Samples, long At, double Ppm, double LateMs, ReceiverState State, SessionInfo? Session);
 
     private readonly PlaybackPipeline _pipeline;
-    private readonly ReceiverServer _server;
     private readonly Thread _thread;
     private readonly ConcurrentQueue<Measured> _finished = new();
     private int _rows;
-    private volatile bool _stop;
+    private volatile bool _stop, _active;
 
-    public TestSink(PlaybackPipeline pipeline, ReceiverServer server)
+    public TestSink(PlaybackPipeline pipeline)
     {
-        (_pipeline, _server) = (pipeline, server);
+        _pipeline = pipeline;
         pipeline.SetOutputRate(Rate);
         _thread = new Thread(Run) { IsBackground = true, Priority = ThreadPriority.Highest };
-        _thread.Start();
     }
+
+    /// <summary>Has to be set before <see cref="Start"/>. The report includes its counters.</summary>
+    public ReceiverServer? Server { get; set; }
+
+    public string? DeviceId { get; set; }
+    public bool Active { get => _active; set => _active = value; }
+    public bool IsPlaying => _active;
+    public double LatencyMs => 0;
+    public string? Problem => null;
+    public void Start() => _thread.Start();
 
     private void Run()
     {
@@ -44,11 +52,13 @@ internal sealed class TestSink : IDisposable
             double wait = (double)callbacks * Callback / Rate - clock.Elapsed.TotalSeconds;
             if (wait > 0) { Thread.Sleep(1); continue; }
             late = Math.Max(late, -wait * 1000);
-            _pipeline.Read(block.AsSpan(filled, Callback));
+            var part = block.AsSpan(filled, Callback);
+            if (_active) _pipeline.Read(part);
+            else part.Clear();
             callbacks++;
             if ((filled += Callback) < Block) continue;
             _finished.Enqueue(new Measured(block, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _pipeline.CorrectionPpm, late,
-                _server.State, _server.CurrentSession));
+                Server!.State, Server.CurrentSession));
             (block, filled, late) = (new float[Block], 0, 0);
         }
     }
@@ -99,6 +109,6 @@ internal sealed class TestSink : IDisposable
     public void Dispose()
     {
         _stop = true;
-        _thread.Join(500);
+        if (_thread.IsAlive) _thread.Join(500);
     }
 }

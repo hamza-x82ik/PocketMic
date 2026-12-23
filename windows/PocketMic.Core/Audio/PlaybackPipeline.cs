@@ -19,7 +19,7 @@ public sealed class PlaybackPipeline
     private volatile Stream? _stream;
     private float _gain = 1;
     private AudioLevel _level;
-    private volatile Tone? _tone;
+    private Tone? _tone;
 
     private sealed class Tone(double frequency, float amplitude, double seconds)
     {
@@ -44,9 +44,13 @@ public sealed class PlaybackPipeline
     public void PlayTone(double frequency = 1000, double levelDb = -20, double seconds = 2) =>
         _tone = new Tone(frequency, (float)Math.Pow(10, levelDb / 20), seconds);
 
+    /// <summary>Takes effect with the next block for the sound device.</summary>
+    public void StopTone() => _tone = null;
+
     private sealed record Stream(JitterBuffer Buffer, Resampler Resampler, int OutputRate)
     {
         public double SmoothedError;
+        public int SeenResets;
     }
 
     public float GainDb
@@ -87,9 +91,9 @@ public sealed class PlaybackPipeline
 
     public void Read(Span<float> output)
     {
-        if (_tone is { } tone)
+        if (Volatile.Read(ref _tone) is { } tone)
         {
-            if (!tone.Fill(output, OutputRate)) _tone = null;
+            if (!tone.Fill(output, OutputRate)) Interlocked.CompareExchange(ref _tone, null, tone);
             ApplyGainAndMeasure(output, 1);    // the tone has a known level, so no gain
             return;
         }
@@ -100,6 +104,14 @@ public sealed class PlaybackPipeline
         }
         else
         {
+            // The resampler still holds the last samples. After a mute they must not be heard either.
+            // Only this thread uses the resampler, so nobody has to wait for anybody.
+            int resets = s.Buffer.Resets;
+            if (resets != s.SeenResets)
+            {
+                s.Resampler.Reset();
+                s.SeenResets = resets;
+            }
             if (s.Buffer.DepthError is { } error)
             {
                 // Follow the average depth, not every small jump (about 2 s smoothing).

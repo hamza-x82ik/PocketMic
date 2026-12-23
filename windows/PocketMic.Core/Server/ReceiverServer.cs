@@ -22,7 +22,7 @@ public sealed record SessionInfo(
 /// connection and passes the stream to <see cref="HandleAsync"/>.
 /// </summary>
 public sealed class ReceiverServer(
-    ReceiverIdentity identity, DeviceStore devices, PairingManager pairing, PlaybackPipeline pipeline,
+    ReceiverIdentity identity, DeviceStore devices, PairingManager pairing, SoundControl sound,
     Action<string> log)
 {
     public static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(8);
@@ -69,10 +69,32 @@ public sealed class ReceiverServer(
         session?.RequestStop(reason);
     }
 
-    public void ForgetDevice()
+    /// <summary>
+    /// Revokes the paired phone. It is silent and locked out as soon as this method has
+    /// started, whatever the disk does. Returns false if the change could not be stored,
+    /// so that a restart might accept the phone again. Can take a second.
+    /// </summary>
+    public bool ForgetDevice()
     {
-        devices.Forget();
-        Disconnect("forgotten");
+        pairing.Close();
+        devices.Revoke();                      // also refuses a phone that is connecting right now
+        Session? session;
+        lock (_lock)
+        {
+            session = _active;
+            _active = null;
+            if (session is not null)
+            {
+                sound.EndSession(session.Buffer);
+                _lastSession = session.Snapshot();
+                LastDisconnectReason = "forgotten";
+            }
+        }
+        session?.RequestStop("forgotten");
+        StateChanged?.Invoke();
+        bool permanent = devices.EraseRevoked();
+        log(permanent ? "The phone was forgotten." : "The phone was disconnected, but the pairing file could not be deleted.");
+        return permanent;
     }
 
     /// <summary>Runs one connection from TLS handshake to disconnect. Never throws.</summary>
@@ -101,10 +123,12 @@ public sealed class ReceiverServer(
             var reader = new FrameReader(tls);
             (session, string? credential) = await GreetAsync(tls, reader, kind, timeout.Token).ConfigureAwait(false);
             if (session is null) return;
+            // A newer connection may have replaced this one already. Then it must not get READY.
+            using var ready = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, session.Closing);
             await session.SendAsync(MessageJson.Encode(MessageType.Ready,
                 new ReadyMessage(1, Environment.MachineName, "pcm16", session.Format.SampleRate, 1,
                     AudioFormat.FrameMs, credential),
-                MessageJson.Default.ReadyMessage), timeout.Token).ConfigureAwait(false);
+                MessageJson.Default.ReadyMessage), ready.Token).ConfigureAwait(false);
             _handshakes.Release();
             handshaking = false;
             if (credential is not null)
@@ -136,16 +160,19 @@ public sealed class ReceiverServer(
             if (handshaking) _handshakes.Release();
             if (session is not null)
             {
-                pipeline.Detach(session.Buffer);
-                bool wasActive;
+                TestPoint("closing");
                 lock (_lock)
                 {
-                    wasActive = _active == session;
-                    _lastSession = session.Snapshot();
-                    if (wasActive) _active = null;
+                    // An old connection must not touch what belongs to its successor.
+                    if (_active == session)
+                    {
+                        _active = null;
+                        sound.EndSession(session.Buffer);
+                        _lastSession = session.Snapshot();
+                        LastDisconnectReason = reason;
+                    }
                 }
                 session.Dispose();
-                if (wasActive) LastDisconnectReason = reason;
                 log($"Disconnected: {reason}.");
                 StateChanged?.Invoke();
             }
@@ -165,6 +192,9 @@ public sealed class ReceiverServer(
         if (hello.Auth?.Value is null || hello.Auth.Kind is null || hello.DeviceId is not { Length: > 0 and <= 64 })
             throw new ProtocolException("HELLO is incomplete.");
 
+        Task<(Session?, string?)> Forgotten() =>
+            Reject("auth_failed", "The laptop has forgotten this phone. Pair it again.");
+
         Task<(Session?, string?)> Reject(string code, string message, bool retry = false) =>
             RejectAsync(tls, code, message, retry);
 
@@ -174,9 +204,10 @@ public sealed class ReceiverServer(
             return await Reject("bad_format", "The laptop does not support this audio format.").ConfigureAwait(false);
 
         bool isKnownDevice = false;
+        long generation = devices.Generation;
         if (hello.Auth.Kind == "credential")
         {
-            isKnownDevice = devices.IsValid(hello.DeviceId, hello.Auth.Value);
+            isKnownDevice = devices.IsValid(hello.DeviceId, hello.Auth.Value, out generation);
             if (!isKnownDevice)
                 return await Reject("auth_failed", "The laptop does not know this phone. Pair it again.").ConfigureAwait(false);
         }
@@ -202,19 +233,37 @@ public sealed class ReceiverServer(
                 case PairingResult.RateLimited:
                     return await Reject("rate_limited", "Too many wrong codes. Open pairing on the laptop again.").ConfigureAwait(false);
             }
-            credential = devices.Pair(hello.DeviceId, name);
+            try { credential = devices.Pair(hello.DeviceId, name, generation); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return await Reject("internal", "The laptop could not save the pairing. Check its disk, then use a new code.").ConfigureAwait(false);
+            }
+            // The pairing started a new generation. From now on this phone relies on that one.
+            if (credential is null || !devices.IsValid(hello.DeviceId, credential, out generation))
+                return await Forgotten().ConfigureAwait(false);
         }
 
         var session = new Session(tls, hello.DeviceId, name, kind, format, hello.Muted, StateChangedFromSession);
-        Session? replaced;
+        Session? replaced = null;
+        bool admitted;
         lock (_lock)
         {
-            replaced = _active;
-            _active = session;
+            // Owning the connection and owning the sound change together. Otherwise a slow
+            // older greeting could put its own, dead stream in front of the newer one.
+            if (admitted = devices.Generation == generation)
+            {
+                replaced = _active;
+                _active = session;
+                sound.BeginSession(session.Buffer);
+            }
+        }
+        if (!admitted)
+        {
+            session.Dispose();
+            return await Forgotten().ConfigureAwait(false);
         }
         TestPoint("admitted");
         replaced?.Abort("replaced by a newer connection from the same phone");
-        pipeline.Attach(session.Buffer);
 
         return (session, credential);
 
@@ -267,6 +316,9 @@ public sealed class ReceiverServer(
         private double _roundTripMs;
 
         public string DeviceId => deviceId;
+
+        /// <summary>Cancelled when the connection has to end.</summary>
+        public CancellationToken Closing => _closing.Token;
         public AudioFormat Format => format;
         public bool Muted { get; private set; } = muted;
         public string CloseReason { get; private set; } = "connection lost";

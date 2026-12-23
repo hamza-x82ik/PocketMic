@@ -9,29 +9,57 @@ Console.OutputEncoding = Encoding.UTF8;
 string command = args.FirstOrDefault() ?? "help";
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var i && i + 1 < args.Length ? args[i + 1] : null;
 
-switch (command)
+try
 {
-    case "devices": return ListDevices();
-    case "selftest": return await SelfTest();
-    case "run": return await RunReceiver();
-    case "forget":
-        new DeviceStore(AppPaths.DefaultDataFolder).Forget();
+    return await RunCommand();
+}
+catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+{
+    Console.Error.WriteLine(e.Message);
+    return 1;
+}
+
+async Task<int> RunCommand()
+{
+    switch (command)
+    {
+        case "devices": return ListDevices();
+        case "selftest": return await SelfTest();
+        case "run": return await RunReceiver();
+        case "forget": return Forget();
+        default:
+            Console.WriteLine("""
+                PocketMic console receiver
+
+                  pocketmic-cli devices                    list sound devices
+                  pocketmic-cli selftest [--device TEXT]   play a test tone and check that it arrives
+                  pocketmic-cli run [--device TEXT] [--pair] [--gain DB] [--port N]
+                                                           receive audio from the phone
+                  pocketmic-cli forget                     revoke the paired phone
+
+                --device takes part of a device name or its number from "devices".
+                Without it, the virtual cable is used if there is exactly one.
+                """);
+            return command is "help" or "--help" ? 0 : 2;
+    }
+}
+
+int Forget()
+{
+    // A running receiver keeps the phone in its memory. Deleting only the file would not lock it out.
+    using var folder = DataFolderLock.TryAcquire(AppPaths.DefaultDataFolder);
+    if (folder is null)
+    {
+        Console.Error.WriteLine("Nothing was changed, because PocketMic is running. Use Forget phone in its window, or quit it first.");
+        return 1;
+    }
+    if (new DeviceStore(AppPaths.DefaultDataFolder).Forget())
+    {
         Console.WriteLine("The paired phone was forgotten. It cannot connect until it is paired again.");
         return 0;
-    default:
-        Console.WriteLine("""
-            PocketMic console receiver
-
-              pocketmic-cli devices                    list sound devices
-              pocketmic-cli selftest [--device TEXT]   play a test tone and check that it arrives
-              pocketmic-cli run [--device TEXT] [--pair] [--gain DB] [--port N]
-                                                       receive audio from the phone
-              pocketmic-cli forget                     revoke the paired phone
-
-            --device takes part of a device name or its number from "devices".
-            Without it, the virtual cable is used if there is exactly one.
-            """);
-        return command is "help" or "--help" ? 0 : 2;
+    }
+    Console.Error.WriteLine("The pairing file could not be deleted, so the phone can still connect. Close programs that may use it and try again.");
+    return 1;
 }
 
 int ListDevices()
@@ -47,32 +75,23 @@ int ListDevices()
     return 0;
 }
 
-AudioDevice? ChooseDevice(string? savedId)
+AudioDevice? ChooseDevice(string? savedId, string? savedName)
 {
-    var playback = AudioDevices.Playback();
-    if (Option("--device") is { } text)
-    {
-        var matches = int.TryParse(text, out int n) && n >= 1 && n <= playback.Count
-            ? [playback[n - 1]]
-            : playback.Where(d => d.Name.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (matches is [var only]) return only;
-        Console.Error.WriteLine(matches.Count == 0 ? $"No playback device matches \"{text}\"." : $"\"{text}\" matches several devices.");
-        return null;
-    }
-    var found = playback.FirstOrDefault(d => d.Id == savedId) ?? AudioDevices.Suggest(playback);
-    if (found is null)
-        Console.Error.WriteLine("No virtual cable was found. Install VB-CABLE, or choose a device with --device.");
-    return found;
+    var choice = DeviceChoice.Resolve(AudioDevices.Playback(), savedId, savedName, Option("--device"));
+    if (choice.Problem is { } problem) Console.Error.WriteLine(problem + " Use --device, see \"pocketmic-cli devices\".");
+    return choice.Device;
 }
 
 async Task<int> SelfTest()
 {
-    if (ChooseDevice(null) is not { } device) return 1;
+    if (ChooseDevice(null, null) is not { } device) return 1;
     var pipeline = new PlaybackPipeline();
     using var output = new AudioOutput(pipeline, Console.WriteLine);
+    var sound = new SoundControl(pipeline, output);
+    sound.SelectDevice(device.Id);
     output.Start();
     double level = double.TryParse(Option("--level"), out double l) ? l : -20;
-    var result = await RoutingTest.RunAsync(output, pipeline, device, level);
+    var result = await RoutingTest.RunAsync(sound, output, device, level);
     Console.WriteLine($"Played into:   {device.Name}");
     Console.WriteLine($"Recorded from: {result.RecordedFrom}");
     Console.WriteLine($"Level {result.LevelDb:F1} dB, purity {result.Purity:P1}");
@@ -87,20 +106,20 @@ async Task<int> RunReceiver()
     // The test sink replaces only the sound card. Network, TLS and buffering are the real ones.
     bool testSink = args.Contains("--test-sink");
     int? port = int.TryParse(Option("--port"), out int p) ? p : null;
-    using var host = new ReceiverHost(port: port);
+    TestSink? sink = null;
+    using var host = new ReceiverHost(port: port, createOutput: testSink ? pipeline => sink = new TestSink(pipeline) : null);
     var settings = host.Settings;
     if (float.TryParse(Option("--gain"), out float gain)) settings = settings with { GainDb = gain };
 
-    using var sink = testSink ? new TestSink(host.Pipeline, host.Server) : null;
-    if (testSink)
+    if (sink is not null)
     {
-        host.Server.OutputProblem = () => null;
+        sink.Server = host.Server;
         Console.WriteLine("TEST SINK: audio is measured, not played.");
     }
     else
     {
-        if (ChooseDevice(settings.OutputDeviceId) is not { } device) return 1;
-        settings = settings with { OutputDeviceId = device.Id };
+        if (ChooseDevice(settings.OutputDeviceId, settings.OutputDeviceName) is not { } device) return 1;
+        settings = settings with { OutputDeviceId = device.Id, OutputDeviceName = device.Name };
         Console.WriteLine($"Output: {device.Name}");
         if (!device.IsVirtualCable)
             Console.WriteLine("Warning: this is not a virtual cable. Your voice will be audible and voice apps will not hear it.");

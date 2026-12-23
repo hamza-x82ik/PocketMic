@@ -79,7 +79,7 @@ public class SecurityTests
     public void Store_keeps_only_a_hash_and_forget_revokes()
     {
         using var folder = new TempFolder();
-        string credential = new DeviceStore(folder.Path).Pair("id", "Phone");
+        string credential = new DeviceStore(folder.Path).Pair("id", "Phone")!;
         var reloaded = new DeviceStore(folder.Path);
         Assert.True(reloaded.IsValid("id", credential));
         Assert.False(reloaded.IsValid("other", credential));

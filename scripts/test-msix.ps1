@@ -1,6 +1,10 @@
 <#
-Installs the Store package on a throwaway GitHub machine, starts the app from it,
-runs Microsoft's own check (Windows App Certification Kit) and removes it again.
+Installs the Store package on a throwaway GitHub machine, starts the app from it
+and removes it again. This is the test that can fail here.
+
+At the end it lets Microsoft's Windows App Certification Kit write its report.
+scripts/check-certification.ps1 judges that report in a step of its own, so an
+installation that works is never mistaken for a passed certification.
 
 It refuses to run anywhere else, because Windows only installs a signed package.
 The script therefore signs a COPY with a test certificate and trusts it on that
@@ -35,6 +39,8 @@ try {
         Where-Object { ($_ | Get-NetFirewallApplicationFilter).Program -like '*PocketMic*' })
     Write-Host "Firewall rules that Windows added for the app: $($rules.Count)"
     $rules | ForEach-Object { Write-Host "  $($_.DisplayName), $($_.Profile), $($_.Action)" }
+    if (-not $rules) { throw 'Windows added no firewall rule, so a phone could not connect.' }
+    if ($rules | Where-Object { "$($_.Action)" -ne 'Allow' -or "$($_.Profile)" -ne 'Private' }) { throw 'A rule is not limited to private networks.' }
 
     Start-Process "shell:AppsFolder\$($installed.PackageFamilyName)!PocketMic"
     $answered = $false
@@ -55,19 +61,14 @@ try {
     Write-Host 'Uninstalled cleanly.'
 
     $kit = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+    $report = Join-Path $folder 'certification-kit.xml'
+    Remove-Item $report -ErrorAction SilentlyContinue        # never judge an old report
     if (Test-Path $kit) {
-        $report = Join-Path $folder 'certification-kit.xml'
         & $kit reset | Out-Null
         & $kit test -appxpackagepath $copy -reportoutputpath $report | Out-Null
-        if (Test-Path $report) {
-            $xml = [xml](Get-Content $report)
-            Write-Host "Windows App Certification Kit: $($xml.REPORT.OVERALL_RESULT)"
-            $xml.SelectNodes('//TEST') | ForEach-Object {
-                Write-Host ("  {0,-8} {1} (optional: {2})" -f $_.RESULT.InnerText, $_.NAME, $_.OPTIONAL)
-                if ($_.RESULT.InnerText -ne 'PASS') { $_.SelectNodes('.//MESSAGE') | Select-Object -First 8 | ForEach-Object { Write-Host "             $($_.TEXT)" } }
-            }
-        } else { Write-Host "The Windows App Certification Kit made no report (code $LASTEXITCODE). Not checked." }
-    } else { Write-Host 'The Windows App Certification Kit is not on this machine. Not checked.' }
+        Write-Host "The Windows App Certification Kit ended with code $LASTEXITCODE."
+    } else { Write-Host 'The Windows App Certification Kit is not on this machine.' }
+    $global:LASTEXITCODE = 0                                 # the next step judges the report
 } finally {
     if ($app -and -not $app.HasExited) { $app.Kill() }
     Get-AppxPackage $Name | Remove-AppxPackage -ErrorAction SilentlyContinue

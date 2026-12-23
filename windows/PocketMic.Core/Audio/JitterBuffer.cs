@@ -36,6 +36,7 @@ public sealed class JitterBuffer
     private int _fadeIn;
     private float _last;
     private long _underflows, _dropped, _played, _samplesSinceUnderflow;
+    private volatile int _resets;
 
     public JitterBuffer(int sampleRate, JitterOptions options)
     {
@@ -123,7 +124,10 @@ public sealed class JitterBuffer
         }
     }
 
-    /// <summary>Muting discards queued speech at once.</summary>
+    /// <summary>Grows whenever everything old was discarded. The pipeline then discards its own rest.</summary>
+    public int Resets => _resets;
+
+    /// <summary>Muting discards queued speech at once. The next <see cref="Read"/> is completely silent.</summary>
     public void SetMuted(bool muted)
     {
         lock (_lock)
@@ -157,6 +161,8 @@ public sealed class JitterBuffer
     private void ClearLocked()
     {
         Skip(_count);
+        _last = 0;                             // no soft fade here, because it would still be speech
+        _resets++;
         _playing = false;
         _samplesSinceUnderflow = 0;
     }
