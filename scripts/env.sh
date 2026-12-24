@@ -9,5 +9,6 @@ if [ -d "$_root/.tools/jdk" ]; then
   mkdir -p "$_root/.tools/tmp"
   JAVA_TOOL_OPTIONS="\"-Djdk.net.unixdomain.tmpdir=$(cygpath -w "$_root/.tools/tmp")\""; export JAVA_TOOL_OPTIONS
 fi
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# The last one: dotnet must not create a development certificate for websites on this computer.
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false
 unset _root

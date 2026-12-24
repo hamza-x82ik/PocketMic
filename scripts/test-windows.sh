@@ -2,7 +2,8 @@
 # Builds the Windows tests once, then runs the test classes in parallel.
 cd "$(dirname "$0")/../windows" || exit 1
 [ -d ../.tools/dotnet ] && export DOTNET_ROOT="$(cd ../.tools/dotnet && pwd)" PATH="$(cd ../.tools/dotnet && pwd):$PATH"
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+# The last one: dotnet must not create a development certificate for websites on this computer.
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 DOTNET_GENERATE_ASPNET_CERTIFICATE=false
 dotnet build PocketMic.Tests -c Release -v q 2>&1 | grep -E 'error|warn' | sort -u | head -30
 [ "${PIPESTATUS[0]}" = 0 ] || exit 1
 exe=$(find PocketMic.Tests/bin/Release -name PocketMic.Tests.exe | head -1)

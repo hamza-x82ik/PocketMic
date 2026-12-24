@@ -3,10 +3,13 @@ name: Interface previews
 
 on:
   push:
-    branches: ["feature/native-ui"]
+    branches: ["feature/native-ui", "fix/independent-audit"]
 
 permissions:
   contents: read
+
+env:
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: "false"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

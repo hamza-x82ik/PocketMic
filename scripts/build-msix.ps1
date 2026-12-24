@@ -34,6 +34,7 @@ if (Test-Path $work) { Remove-Item $work -Recurse -Force }
 New-Item -ItemType Directory -Force $work | Out-Null
 
 # Separate files instead of one big one: Windows then unpacks nothing at start.
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'         # no development certificate on this computer
 dotnet publish (Join-Path $root 'windows\PocketMic.App') -c Release -r win-x64 --self-contained -p:SatelliteResourceLanguages=en -p:DebugType=none -o $work -v q
 if ($LASTEXITCODE -ne 0) { throw 'The build failed.' }
 $old = @(Get-ChildItem $work -Recurse -Filter '*PocketMic*')
