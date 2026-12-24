@@ -1,4 +1,4 @@
-# For a moment only: which part of the start correction does what? Removed again with the next commit.
+# For a moment only: does the start correction help, in new data? Removed again with the next commit.
 name: Compare starts
 
 on:
@@ -14,7 +14,7 @@ env:
 
 jobs:
   compare:
-    name: Four builds in turn, machine ${{ matrix.part }}
+    name: Before and after in turn, machine ${{ matrix.part }}
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -35,10 +35,47 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - run: cd windows && dotnet build PocketMic.Cli -c Release -v q
         shell: bash
-      - run: bash tests/e2e/startup-compare.sh compare-results 8 ${{ matrix.part }}
+      - run: bash tests/e2e/startup-compare.sh compare-results 16 ${{ matrix.part }} 34e6fdc HEAD
         shell: bash
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: compare-results-${{ matrix.part }}
           path: compare-results
+
+  # When does Linux give the port of a closed server back? The pretend laptop of the tests needs it.
+  port:
+    name: Port of the pretend laptop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: 21
+      - run: |
+          cat > Port.java <<'END'
+          import java.net.*; import java.util.concurrent.*;
+          public class Port {
+              public static void main(String[] a) throws Exception {
+                  InetAddress here = InetAddress.getByName("127.0.0.1");
+                  for (boolean wait : new boolean[]{false, true}) {
+                      int refused = 0;
+                      for (int i = 0; i < 3000; i++) {
+                          ServerSocket s = new ServerSocket(0, 8, here);
+                          int port = s.getLocalPort();
+                          BlockingQueue<Socket> got = new LinkedBlockingQueue<>();
+                          Thread t = new Thread(() -> { try { while (true) got.add(s.accept()); } catch (Exception e) { } });
+                          t.start();
+                          Socket client = new Socket(here, port), server = got.take();
+                          s.close();
+                          if (wait) t.join();
+                          server.close();
+                          try { new ServerSocket(port, 8, here).close(); } catch (BindException e) { refused++; }
+                          client.close();
+                      }
+                      System.out.println("RESULT waited for the thread: " + wait + ", refused " + refused + " of 3000");
+                  }
+              }
+          }
+          END
+          for i in 1 2 3 4 5 6; do java Port.java & done; wait

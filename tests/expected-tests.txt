@@ -7,7 +7,7 @@ core CaptureLoopTest 7
 core DeadlineAudit 2
 core DiscoveryTest 3
 core MarkerAudit 2
-core MicSessionTest 17
+core MicSessionTest 18
 core MuteTimingTest 8
 core ProtocolTest 8
 core ReadBoundaryAudit 1

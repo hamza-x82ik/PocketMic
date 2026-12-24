@@ -95,9 +95,7 @@ class MicSession(
     fun start() {
         check(netThread == null) { "A session can only be started once" }
         lock.withLock { startDeadline() }
-        // This thread sends the sound and has at most 100 ms before the queue overflows. So it may go
-        // first when the phone is busy, like the thread that reads the microphone.
-        netThread = thread(name = "pocketmic-net", isDaemon = true, priority = Thread.MAX_PRIORITY) { run() }
+        netThread = thread(name = "pocketmic-net", isDaemon = true) { run() }
         thread(name = "pocketmic-guard", isDaemon = true) { guard() }
     }
 

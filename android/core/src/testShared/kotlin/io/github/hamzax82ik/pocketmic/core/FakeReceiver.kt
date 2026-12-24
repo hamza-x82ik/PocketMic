@@ -16,6 +16,7 @@ import kotlin.concurrent.thread
  */
 class FakeReceiver(private val tlsContext: SSLContext, private val onHello: (Hello) -> ByteArray) : Closeable {
     private var server = listenSomewhere()
+    private var accepting: Thread
     val port = server.localPort
     val hellos = CopyOnWriteArrayList<Hello>()
     val frames = CopyOnWriteArrayList<Frame>()
@@ -24,7 +25,7 @@ class FakeReceiver(private val tlsContext: SSLContext, private val onHello: (Hel
     @Volatile var readAfterReady = true
     @Volatile private var current: SSLSocket? = null
 
-    init { accept(server) }
+    init { accepting = accept(server) }
 
     private fun accept(on: ServerSocket) = thread(isDaemon = true) {
         try {
@@ -64,12 +65,13 @@ class FakeReceiver(private val tlsContext: SSLContext, private val onHello: (Hel
     /** Stops accepting, like a laptop that went away. */
     fun goOffline() {
         server.close()
+        accepting.join(5000)       // Linux gives the port back only when the waiting thread has returned
         cutConnection()
     }
 
     fun comeBack() {
         server = ServerSocket(port, 8, LOOPBACK)
-        accept(server)
+        accepting = accept(server)
     }
 
     override fun close() = goOffline()

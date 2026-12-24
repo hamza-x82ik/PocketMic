@@ -29,12 +29,13 @@ class MicSessionTest {
         retryDelaysMs: List<Long> = listOf(100, 200, 400),
         connector: Connector = TcpConnector(listOf("127.0.0.1"), receiver.port),
         onPaired: (String) -> Unit = {},
+        trace: Trace? = null,
     ) = MicSession(
         SessionConfig(
             fingerprint, "device", "Phone", auth, 48000, muted,
             retryDelaysMs = retryDelaysMs, giveUpAfterMs = giveUpAfterMs, linkTimeoutMs = linkTimeoutMs,
         ),
-        connector, { states += it }, onPaired,
+        connector, { states += it }, onPaired, trace = trace,
     ).also { sessions += it; it.start() }
 
     @After
@@ -73,6 +74,17 @@ class MicSessionTest {
         val count = laptop.hellos.size
         Thread.sleep(500)
         assertEquals("must not reconnect after Stop", count, laptop.hellos.size)
+    }
+
+    /** After READY the sound is already waiting, so nothing may be left to do for the first time. */
+    @Test
+    fun `everything for the first sound is prepared while the laptop still thinks`() {
+        val trace = Trace()
+        val prepared = { trace.lines().any { " practised " in it } }
+        val laptop = receiver { until(what = "the preparation", condition = prepared); FakeReceiver.ready(it) }
+        session(laptop, trace = trace)
+        untilLive()
+        assertTrue(laptop.frames.none { it.type == MessageType.AUDIO })      // it was not sent
     }
 
     @Test

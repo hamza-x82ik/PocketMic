@@ -37,9 +37,6 @@ fun main(args: Array<String>) {
     // The session must not wait for the text output. The app hands its states over in the same way.
     val printer = Executors.newSingleThreadExecutor { Thread(it).apply { isDaemon = true } }
 
-    // In the app, the thread of the microphone has a high priority too.
-    Thread.currentThread().priority = Thread.MAX_PRIORITY
-
     val failed = AtomicBoolean()
     val session = MicSession(
         SessionConfig(offer.fingerprint, "sender-cli", "Test sender", AuthInfo("token", offer.token), rate),
