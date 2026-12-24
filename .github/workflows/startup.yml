@@ -1,4 +1,4 @@
-# Measures the first moments of a connection many times, see docs/TESTING.md. It judges nothing:
+# Measures the first moments of a connection many times, see TESTING.md. It judges nothing:
 # the limit for lost sound is in tests/e2e/checks.mjs and is applied by "Build and test".
 name: Start of the sound
 

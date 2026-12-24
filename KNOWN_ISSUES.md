@@ -15,9 +15,17 @@
 - Mute silences everything that Duovaaz still holds. Sound that Windows or the
   sound device already took over, a few hundredths of a second, still plays.
 - TCP can pause on bad Wi-Fi. The pause becomes a short gap.
-- The first test APKs were signed with a new throwaway key each time. Android refuses to
-  install one over another: uninstall the old one first and pair again. Releases with the
-  permanent key will not have this problem.
+- The first test APKs were signed with a new throwaway key each time. Android refuses to install
+  a version with another key. docs/INSTALL_A32.md says which ones fit together. Uninstalling
+  deletes the pairing. Releases with the permanent key will not have this problem.
+- After Unmute, the first moment of your voice can be missing: the phone waits until it can prove that
+  the sound is new. In simulations this was about 0.02 to 0.06 seconds, and up to 0.14 on a phone that does not
+  tell how old its sound is. Not yet measured on a real phone.
+- Before "Live" appears, nothing you say is sent, and the app does not count it as lost.
+- The page on the lock screen opens when Duovaaz is on the screen while the phone is locked. If Android
+  closes Duovaaz's screen before the display turns off, the page does not appear, on purpose, because
+  the user may have left the app. Mute and Stop are then on the notification.
+- If the PC loses its sound output, the phone still says "Live". Only the PC shows the problem.
 - Only one phone can be paired at a time.
 - Android 17 adds a local network permission for apps that target it. Duovaaz
   targets Android 16, so this is a task for later.

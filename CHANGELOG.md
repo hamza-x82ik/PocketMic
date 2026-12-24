@@ -13,6 +13,12 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Sound recorded while muted is never sent.** Up to 0.01 seconds could reach the PC right after
+  Unmute, because a finished piece of sound had no age. An independent review found this.
+- Buttons of an old notification, and a PIN that is typed too late, no longer reach a newer session.
+- "Mic off" now appears when Android has really released the microphone, not after an estimated time.
+- On narrow phones with large text, Unmute was broken into two lines.
+- The sound tests accepted some impossible measurements, for example a sample rate of 0.
 - On a slow phone, the page on the lock screen could appear although the user had left the app
   with Home just before locking the phone.
 

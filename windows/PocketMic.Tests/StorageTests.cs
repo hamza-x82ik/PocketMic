@@ -62,6 +62,8 @@ public sealed class StorageTests : IDisposable
         Assert.True(store.Forget());
         Assert.False(store.ForgetIncomplete);
         Assert.False(File.Exists(DeviceFile));
+        Assert.False(Open().IsValid("p", credential));     // the disk works again, so a restart refuses the phone too
+        Assert.Null(Open().Device);
     }
 
     [Fact]

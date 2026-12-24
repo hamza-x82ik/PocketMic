@@ -37,7 +37,8 @@ All names, addresses and levels in the pictures are made-up samples.
 | First launch, why the camera, scanner with every message, typed details, six-digit code, fingerprint, mismatch, Bluetooth choice and its problems | Built |
 | Ready, connecting, live, quiet, too loud, muted, phone call, reconnecting, also while muted, timed out, laptop forgot this phone | Built |
 | Sensitivity, connection, locked while live, laptop address, screen-off help, notifications blocked, microphone denied, forget | Built |
-| Stopping, countdown while reconnecting, laptop output lost, pairing not saved | Only in the previews. The app has no such information, see BACKEND_REQUIREMENTS.md |
+| Stopping | Not a screen of its own. The button and the picture say "Stopping" until Android has released the microphone |
+| Countdown while reconnecting, laptop output lost, pairing not saved | Only in the previews. The app has no such information, see BACKEND_REQUIREMENTS.md |
 | Lock screen: live, muted, reconnecting, also while muted | Built twice: as Duovaaz's own page and as the opened notification |
 | Lock screen: laptop output lost | Not built. The phone does not get this information, see BACKEND_REQUIREMENTS.md |
 | Permission questions, keypad | The real ones of Android |
