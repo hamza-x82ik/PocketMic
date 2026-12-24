@@ -1,0 +1,44 @@
+# For a moment only: which part of the start correction does what? Removed again with the next commit.
+name: Compare starts
+
+on:
+  push:
+    branches: ["fix/independent-audit"]
+    paths: [".github/workflows/compare.yml"]
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: "false"
+
+jobs:
+  compare:
+    name: Four builds in turn, machine ${{ matrix.part }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5]
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows/global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - run: cd windows && dotnet build PocketMic.Cli -c Release -v q
+        shell: bash
+      - run: bash tests/e2e/startup-compare.sh compare-results 8 ${{ matrix.part }}
+        shell: bash
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: compare-results-${{ matrix.part }}
+          path: compare-results

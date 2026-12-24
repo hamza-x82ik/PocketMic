@@ -6,6 +6,8 @@
 // Arms, in a random order that the seed repeats:
 //   single  one start alone
 //   six     six at the same time, like the end-to-end test
+// STARTUP_ARMS="six" measures only these arms, STARTUP_SENDER=folder another build of the phone's
+// program. tests/e2e/startup-compare.sh uses both.
 // Controls: warm (the second connection of the same programs), slow read, slow sink, muted at first.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +19,7 @@ import { describeGroup, readTrial } from "./startup-report.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const receiverExe = path.join(root, "windows/PocketMic.Cli/bin/Release/net10.0-windows10.0.19041.0/duovaaz-cli.exe");
-const senderLib = path.join(root, "android/sender-cli/build/install/sender-cli/lib/*");
+const senderLib = path.join(path.resolve(process.env.STARTUP_SENDER ?? path.join(root, "android/sender-cli/build/install/sender-cli")), "lib/*");
 const java = process.env.JAVA_HOME ? path.join(process.env.JAVA_HOME, "bin/java") : "java";
 const folder = path.resolve(process.argv[2] ?? "startup-results");
 const perArm = Number(process.argv[3] ?? 30);
@@ -90,10 +92,12 @@ async function trial(arm, rate, number) {
 }
 
 const rates = [16000, 44100, 48000];
-const jobs = [];
+const wanted = process.env.STARTUP_ARMS?.split(",");
+let jobs = [];
 for (let i = 0; i < perArm; i++) for (const rate of rates) jobs.push([["single", rate, i]]);
 for (let i = 0; i < perArm / 2; i++) jobs.push([0, 1].flatMap((k) => rates.map((rate) => ["six", rate, 2 * i + k])));
 for (let i = 0; i < Math.ceil(perArm / 5); i++) for (const arm of ["warm", "slow-read", "slow-sink", "muted"]) jobs.push(rates.map((rate) => [arm, rate, i]));
+if (wanted) jobs = jobs.filter((job) => wanted.includes(job[0][0]));
 for (let i = jobs.length - 1; i > 0; i--) { const k = Math.floor(random() * (i + 1)); [jobs[i], jobs[k]] = [jobs[k], jobs[i]]; }
 
 const results = [];
