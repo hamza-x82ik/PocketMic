@@ -38,6 +38,7 @@ jobs:
         with:
           name: Duovaaz-windows-x64-unsigned
           path: dist/Duovaaz
+          if-no-files-found: error
       - name: Start the packaged app
         run: ./scripts/smoke-windows.ps1
       - uses: actions/upload-artifact@v5
@@ -45,6 +46,7 @@ jobs:
         with:
           name: windows-screenshot
           path: dist/screenshot.png
+          if-no-files-found: error
 
   # Only checks that the package is correct. Nothing is sent to Microsoft.
   store-package:
@@ -66,6 +68,7 @@ jobs:
         with:
           name: Duovaaz-store-package-test-identity
           path: dist/store/Duovaaz-store-unsigned.msix
+          if-no-files-found: error
       - name: Install, start and remove it
         id: install
         shell: powershell
@@ -99,7 +102,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Tests, lint, debug APK and unsigned release APK
         working-directory: android
-        run: ./gradlew :core:test :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
+        run: ./gradlew :core:test :ui-preview:test :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
+      - name: Did every expected test run?
+        run: |
+          node --test tests/tools/check-results.test.mjs
+          node tests/tools/check-results.mjs core android/core/build/test-results/test
+          node tests/tools/check-results.mjs preview android/ui-preview/build/test-results/test
       # Everybody can download from here, so never the debug APK. Android refuses this one until
       # the owner has signed it, see docs/ANDROID_RELEASES.md.
       - name: Checksum of the unsigned APK
@@ -109,6 +117,7 @@ jobs:
         with:
           name: Duovaaz-android-unsigned
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
@@ -181,7 +190,9 @@ jobs:
       - name: Tests on the emulator
         if: matrix.part == 'app'
         working-directory: android
-        run: ./gradlew :app:connectedDebugAndroidTest
+        run: |
+          ./gradlew :app:connectedDebugAndroidTest
+          node ../tests/tools/check-results.mjs app app/build/outputs/androidTest-results/connected/debug
       - name: Test with notifications turned off
         if: matrix.part == 'app'
         run: |
@@ -190,8 +201,9 @@ jobs:
           (cd android && ./gradlew :app:installDebug :app:installDebugAndroidTest -q)
           $adb shell pm grant $app android.permission.RECORD_AUDIO
           $adb shell pm revoke $app android.permission.POST_NOTIFICATIONS
-          $adb shell am instrument -w -e class $app.NotificationsOffTest $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt
-          grep -q '^OK (1 test)' result.txt
+          mkdir -p results
+          $adb shell am instrument -w -r -e class $app.NotificationsOffTest $app.test/androidx.test.runner.AndroidJUnitRunner > results/notifications-off.txt
+          node tests/tools/check-results.mjs notifications-off results/notifications-off.txt || { cat results/notifications-off.txt; exit 1; }
       # Sets a PIN and presses the buttons on the real lock screen. Same screen size as the design.
       - name: Tests on a phone locked with a PIN
         if: matrix.part == 'locked phone'
@@ -203,12 +215,16 @@ jobs:
           $adb shell wm density 480
           $adb shell cmd overlay enable com.android.internal.systemui.navbar.gestural
           sleep 3
-          run() { $adb shell am instrument -w -e class "$1" $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt; grep -q "^OK ($2 test" result.txt; }
+          mkdir -p results
+          run() {
+            $adb shell am instrument -w -r -e class "$2" $app.test/androidx.test.runner.AndroidJUnitRunner > results/$1.txt
+            node tests/tools/check-results.mjs $1 results/$1.txt || { cat results/$1.txt; return 1; }
+          }
           # Denied first: a test may allow notifications, but it cannot take them away.
           $adb shell pm revoke $app android.permission.POST_NOTIFICATIONS
           failed=0
-          run $app.LockPageWithoutNotificationsTest 1 || failed=1
-          run $app.NotificationCardTest,$app.LockPageTest 20 || failed=1
+          run locked-without-notifications $app.LockPageWithoutNotificationsTest || failed=1
+          run locked $app.NotificationCardTest,$app.LockPageTest || failed=1
           exit $failed
       # The last version that was called PocketMic is commit 1e43b58.
       - name: Update from PocketMic to Duovaaz keeps the paired laptop
@@ -220,12 +236,20 @@ jobs:
           git worktree add -q ../old FETCH_HEAD
           (cd ../old/android && ./gradlew :app:assembleDebug -q)
           (cd android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest -q)
-          run() { $adb shell am instrument -w -e class "$app.KeptPairingTest#$1" $app.test/androidx.test.runner.AndroidJUnitRunner | tee result.txt; grep -q '^OK (1 test)' result.txt; }
+          mkdir -p results
+          run() {
+            $adb shell am instrument -w -r -e class "$app.KeptPairingTest#$1" $app.test/androidx.test.runner.AndroidJUnitRunner > results/update-$1.txt
+            node tests/tools/check-results.mjs update-$1 results/update-$1.txt || { cat results/update-$1.txt; return 1; }
+          }
           $adb install ../old/android/app/build/outputs/apk/debug/app-debug.apk
           $adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
           run save
           $adb install -r android/app/build/outputs/apk/debug/app-debug.apk
           run load
+          # Ordinary changes in the app, then Android ends the app completely. Is everything still there?
+          run change
+          $adb shell am force-stop $app
+          run changed
           $adb uninstall $app.test
           $adb uninstall $app
       # The same steps as for a real release, but with keys that exist only for these minutes.
@@ -269,6 +293,15 @@ jobs:
         with:
           name: android-screenshots-${{ matrix.part }}
           path: screenshots
+      # What each single test reported, also for the runs that passed.
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: android-results-${{ matrix.part }}
+          path: |
+            results
+            android/app/build/outputs/androidTest-results/connected/debug/*.xml
+          if-no-files-found: error
       - name: Emulator output
         if: failure()
         run: |
