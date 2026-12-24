@@ -56,6 +56,9 @@ public sealed class ReceiverServer(
     /// <summary>Lets a test hold a connection at a named place. Does nothing in the real programs.</summary>
     internal Action<string> TestPoint { get; set; } = _ => { };
 
+    /// <summary>Tells a measurement the number of each frame that arrives. Null in the real programs.</summary>
+    internal Action<uint>? FrameArrived { get; set; }
+
     public string? LastDisconnectReason { get; private set; }
 
     public SessionInfo? CurrentSession { get { lock (_lock) return _active?.Snapshot(); } }
@@ -111,6 +114,7 @@ public sealed class ReceiverServer(
         string reason = "connection closed";
         try
         {
+            TestPoint("accepted");
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(HandshakeTimeout);
             await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
@@ -119,6 +123,7 @@ public sealed class ReceiverServer(
                 EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                 ClientCertificateRequired = false,
             }, timeout.Token).ConfigureAwait(false);
+            TestPoint("encrypted");
 
             var reader = new FrameReader(tls);
             (session, string? credential) = await GreetAsync(tls, reader, kind, timeout.Token).ConfigureAwait(false);
@@ -129,6 +134,7 @@ public sealed class ReceiverServer(
                 new ReadyMessage(1, Environment.MachineName, "pcm16", session.Format.SampleRate, 1,
                     AudioFormat.FrameMs, credential),
                 MessageJson.Default.ReadyMessage), ready.Token).ConfigureAwait(false);
+            TestPoint("ready");
             _handshakes.Release();
             handshaking = false;
             if (credential is not null)
@@ -139,7 +145,8 @@ public sealed class ReceiverServer(
 
             StateChanged?.Invoke();
             log($"Connected over {kind}: {session.Format.SampleRate} Hz.");
-            reason = await session.RunAsync(reader, ct).ConfigureAwait(false);
+            TestPoint("listening");
+            reason = await session.RunAsync(reader, FrameArrived, ct).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -336,7 +343,7 @@ public sealed class ReceiverServer(
             deviceName, kind, format.SampleRate, _connectedAt,
             Interlocked.Read(ref _frames), Interlocked.Read(ref _missing), Volatile.Read(ref _roundTripMs), Buffer.Stats);
 
-        public async Task<string> RunAsync(FrameReader reader, CancellationToken ct)
+        public async Task<string> RunAsync(FrameReader reader, Action<uint>? arrived, CancellationToken ct)
         {
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _closing.Token);
             var watchdog = WatchAsync(linked.Token);
@@ -354,6 +361,7 @@ public sealed class ReceiverServer(
                             uint gap = header.Sequence - expected;
                             if (gap < 0x8000_0000) Interlocked.Add(ref _missing, gap);
                             expected = header.Sequence + 1;
+                            arrived?.Invoke(header.Sequence);
                             Interlocked.Increment(ref _frames);
                             if (!Muted) Buffer.Write(pcm);
                             break;

@@ -15,7 +15,7 @@ class AudioFrame(val sequence: Int, val sampleIndex: Long, val samples: ShortArr
  * 100 ms. When the network is too slow the OLDEST audio is dropped, so the
  * listener never hears old speech later. The capture thread never waits.
  */
-class AudioQueue(private val capacity: Int = 10) {
+class AudioQueue(private val capacity: Int = 10, private val trace: Trace? = null) {
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
     private val frames = ArrayDeque<AudioFrame>()
@@ -28,9 +28,11 @@ class AudioQueue(private val capacity: Int = 10) {
 
     fun offer(samples: ShortArray) = lock.withLock {
         if (frames.size == capacity) {
+            trace?.add("lost", frames.first().sequence.toLong())
             frames.removeFirst()
             dropped++
         }
+        trace?.add("queued", sequence.toLong(), frames.size + 1L)
         frames.addLast(AudioFrame(sequence++, sampleIndex, samples))
         sampleIndex += samples.size
         changed.signal()
@@ -41,7 +43,7 @@ class AudioQueue(private val capacity: Int = 10) {
         var left = timeoutMs * 1_000_000
         while (frames.isEmpty() && !woken && left > 0) left = changed.awaitNanos(left)
         woken = false
-        frames.removeFirstOrNull()
+        frames.removeFirstOrNull()?.also { trace?.add("taken", it.sequence.toLong(), frames.size.toLong()) }
     }
 
     /** Makes a waiting [poll] return at once, for example after a mute. */

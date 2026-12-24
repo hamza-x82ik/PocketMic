@@ -10,5 +10,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="PocketMic.Tests" />
+    <InternalsVisibleTo Include="duovaaz-cli" />
   </ItemGroup>
 </Project>

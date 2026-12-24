@@ -34,6 +34,12 @@ internal sealed class TestSink : IAudioOutput
     /// <summary>Has to be set before <see cref="Start"/>. The report includes its counters.</summary>
     public ReceiverServer? Server { get; set; }
 
+    /// <summary>Notes the first request for sound and the first sound of each session.</summary>
+    public EventTrace? Trace { get; set; }
+
+    /// <summary>Imitates a slow sound card in a control measurement.</summary>
+    public int StartDelayMs { get; set; }
+
     public string? DeviceId { get; set; }
     public bool Active { get => _active; set => _active = value; }
     public bool IsPlaying => _active;
@@ -46,6 +52,7 @@ internal sealed class TestSink : IAudioOutput
         var block = new float[Block];
         int filled = 0;
         double late = 0;
+        bool asked = false, heard = false;
         var clock = Stopwatch.StartNew();
         for (long callbacks = 0; !_stop;)
         {
@@ -55,6 +62,9 @@ internal sealed class TestSink : IAudioOutput
             var part = block.AsSpan(filled, Callback);
             if (_active) _pipeline.Read(part);
             else part.Clear();
+            if (!_active) asked = heard = false;
+            else if (!asked) { asked = true; Thread.Sleep(StartDelayMs); Trace?.Add("sink-asks"); }
+            if (!heard && part.ContainsAnyExceptInRange(-0.001f, 0.001f)) { heard = true; Trace?.Add("sink-hears"); }
             callbacks++;
             if ((filled += Callback) < Block) continue;
             _finished.Enqueue(new Measured(block, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _pipeline.CorrectionPpm, late,

@@ -58,8 +58,10 @@ class MicSession(
     private val onPaired: (credential: String) -> Unit = {},
     /** Nanoseconds that never jump. Tests replace it to reach the time limit exactly. */
     private val clock: () -> Long = System::nanoTime,
+    /** Only for measurements with the test program. */
+    private val trace: Trace? = null,
 ) {
-    private val queue = AudioQueue()
+    private val queue = AudioQueue(trace = trace)
     private val lock = ReentrantLock()
     private val wakeUp = lock.newCondition()
     private var retryNow = false
@@ -110,9 +112,13 @@ class MicSession(
         synchronized(muteGate) {
             if (recordedSince - openSince < 0) {
                 FrameNote.current()?.tooOld = true
+                trace?.add("refused-old")
                 return false
             }
-            if (muted || stopped || finished || link?.ready != true) return false
+            if (muted || stopped || finished || link?.ready != true) {
+                trace?.add(if (muted) "refused-muted" else "refused-not-ready")
+                return false
+            }
             queue.offer(samples)
             return true
         }
@@ -279,22 +285,29 @@ class MicSession(
             dial = attempt
         }
         // A connection that comes back after the end of the session is closed by own().
+        trace?.add("connect")
         val raw = attempt.own(connector.connect(attempt))
+        trace?.add("connected")
         val current = Link(raw)
         link = current
         // The watchdog also limits the TLS handshake and the wait for READY.
         thread(name = "pocketmic-watch", isDaemon = true) { watch(current) }
 
         val tls = PinnedTls.open(raw, config.fingerprint)
+        trace?.add("tls")
         val reader = FrameReader(tls.inputStream)
         val output = tls.outputStream
         val mutedAtHello = muted
         val hello = Hello(1, config.deviceId, config.deviceName, auth, "pcm16", config.sampleRate, 1, 10, mutedAtHello)
         output.write(Messages.encode(MessageType.HELLO, Hello.serializer(), hello))
 
+        trace?.add("hello")
         val ready = awaitReady(reader)
+        trace?.add("ready-read")
         if (!activate(current, ready)) throw IOException("The laptop answered too late.")
+        trace?.add("ready-open")
         connector.confirmed()
+        trace?.add("confirmed")
 
         var sentMuted = mutedAtHello
         fun announce() = publish(
@@ -308,6 +321,7 @@ class MicSession(
             announce()
         }
         announce()
+        trace?.add("announced")
         thread(name = "pocketmic-read", isDaemon = true) { receive(reader, current) }
 
         var nextPing = System.nanoTime()
@@ -320,6 +334,7 @@ class MicSession(
             if (now - nextPing >= 0) {
                 output.write(Messages.encode(MessageType.PING, Ping.serializer(), Ping(now, true)))
                 nextPing = now + 2_000_000_000
+                trace?.add("ping")
             }
             val pong = current.takePong()
             if (pong != null) output.write(Messages.encode(MessageType.PING, Ping.serializer(), Ping(pong, false)))
@@ -329,6 +344,7 @@ class MicSession(
             // The laptop throws sound away until it knows about the Unmute.
             sendMute()
             output.write(encodeAudioFrame(frame.sequence, frame.sampleIndex, frame.samples))
+            trace?.add("written", frame.sequence.toLong())
             framesSent++
         }
         output.write(Messages.encode(MessageType.STOP, Stop.serializer(), Stop("user")))

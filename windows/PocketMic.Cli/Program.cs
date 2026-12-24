@@ -107,6 +107,7 @@ async Task<int> RunReceiver()
     bool testSink = args.Contains("--test-sink");
     int? port = int.TryParse(Option("--port"), out int p) ? p : null;
     TestSink? sink = null;
+    var trace = Option("--trace") is null ? null : new EventTrace();
     using var host = new ReceiverHost(port: port, createOutput: testSink ? pipeline => sink = new TestSink(pipeline) : null);
     var settings = host.Settings;
     if (float.TryParse(Option("--gain"), out float gain)) settings = settings with { GainDb = gain };
@@ -114,6 +115,20 @@ async Task<int> RunReceiver()
     if (sink is not null)
     {
         sink.Server = host.Server;
+        if (trace is not null)
+        {
+            sink.Trace = trace;
+            // For control measurements: "--hold listening:300" makes this step 300 ms slower, "sink" the sound card.
+            string[] hold = (Option("--hold") ?? ":0").Split(':');
+            if (hold[0] == "sink") sink.StartDelayMs = int.Parse(hold[1]);
+            host.Server.TestPoint = at =>
+            {
+                trace.Add(at);
+                if (at == hold[0]) Thread.Sleep(int.Parse(hold[1]));
+                if (at == "closing") File.WriteAllLines(Option("--trace")!, trace.Lines());
+            };
+            host.Server.FrameArrived = number => trace.Add("arrived", number, (long)(host.Server.CurrentSession?.Buffer.DepthMs ?? 0));
+        }
         Console.WriteLine("TEST SINK: audio is measured, not played.");
     }
     else

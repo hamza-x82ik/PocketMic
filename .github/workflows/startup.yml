@@ -1,0 +1,51 @@
+# Measures the first moments of a connection many times, see docs/TESTING.md. It judges nothing:
+# the limit for lost sound is in tests/e2e/checks.mjs and is applied by "Build and test".
+name: Start of the sound
+
+on:
+  push:
+    branches: ["fix/independent-audit"]
+    paths: ["tests/e2e/startup*", ".github/workflows/startup.yml", "android/core/src/main/**", "android/sender-cli/**", "windows/PocketMic.Core/**", "windows/PocketMic.Cli/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_GENERATE_ASPNET_CERTIFICATE: "false"
+
+jobs:
+  measure:
+    name: Cold starts, part ${{ matrix.part }}
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: windows/global.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: microsoft
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build both sides
+        shell: bash
+        run: |
+          node --test tests/e2e/startup-report.test.mjs
+          (cd windows && dotnet build PocketMic.Cli -c Release -v q) &
+          first=$!
+          (cd android && ./gradlew :sender-cli:installDist -q)
+          wait $first
+          (cd android && ./gradlew --stop)
+      - name: Ten cold starts per rate, alone and six at a time
+        run: node tests/e2e/startup.mjs startup-results 10 ${{ matrix.part }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: startup-results-${{ matrix.part }}
+          path: startup-results
