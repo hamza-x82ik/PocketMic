@@ -51,9 +51,8 @@ data class HomeFacts(
 
 /**
  * @param microphoneOn the service has opened the microphone.
- * @param microphoneReleased enough time has passed since the end of the last session. If Android had
- *   not given the microphone back, the service would have reported it by now. Until then the screen
- *   does not claim that the microphone is off.
+ * @param microphoneReleased Android has given the microphone back, reported by the service. Until then
+ *   no sound is sent anymore, but the screen does not claim that the microphone is off.
  */
 fun homeFacts(
     state: SessionState, muted: Boolean, silenced: Boolean, microphoneOn: Boolean, microphoneReleased: Boolean,

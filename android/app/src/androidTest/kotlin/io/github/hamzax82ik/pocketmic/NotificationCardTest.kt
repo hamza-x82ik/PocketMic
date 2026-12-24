@@ -78,6 +78,15 @@ class NotificationCardTest : LockedPhone() {
     }
 
     @Test
+    fun aLatePinInTheCardDoesNotUnmuteTheNextSession() {
+        lockOutsideTheApp()
+        openCard()
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        checkALatePinDoesNotUnmuteTheNextSession()
+    }
+
+    @Test
     fun theCardHidesTheLaptopIfDetailsAreHidden() {
         showDetailsOnTheLockScreen(false)
         for (scale in listOf("1.0", "2.0")) {

@@ -130,8 +130,9 @@ class LockActivity : ComponentActivity() {
 
     /** Only the owner may switch the microphone on. A phone without a PIN has nothing to ask for. */
     private fun unmute() {
-        if (keyguard.isDeviceLocked) unlock { applicationContext.startActivity(UnmuteActivity.intent(this)) }
-        else MicService.setMuted(this, false)
+        val session = MicService.session ?: return         // now, and not after the PIN
+        if (keyguard.isDeviceLocked) unlock { applicationContext.startActivity(UnmuteActivity.intent(this, session)) }
+        else MicService.setMuted(this, false, session)
     }
 
     /** What the user has chosen for the contents of notifications on the lock screen also counts here. */

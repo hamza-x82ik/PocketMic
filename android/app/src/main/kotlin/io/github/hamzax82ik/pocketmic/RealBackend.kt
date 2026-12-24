@@ -49,35 +49,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-
-/**
- * After a session, Android may need up to 3 seconds to give the microphone back. MicService reports it
- * if that fails. Until this time is over, the screen must not claim that the microphone is off.
- * It belongs to the whole process, because the screen may be closed and opened again in between.
- */
-private object MicrophoneReleased {
-    private const val REPORT_TIME_MS = 3500L
-    private val mutable = MutableStateFlow(true)
-    val state: StateFlow<Boolean> = mutable
-
-    init {
-        CoroutineScope(Dispatchers.Main.immediate).launch {
-            MicService.state.collectLatest {
-                if (it !is SessionState.Stopped) mutable.value = false
-                else if (!mutable.value) {
-                    delay(REPORT_TIME_MS)
-                    mutable.value = true
-                }
-            }
-        }
-    }
-}
 
 /** Connects the screens to the microphone service, the stored settings and the pairing. */
 internal class RealBackend(private val context: Context, private val pairing: PairingModel) : PhoneBackend {
@@ -88,7 +61,7 @@ internal class RealBackend(private val context: Context, private val pairing: Pa
     private var state by mutableStateOf(MicService.state.value)
     private var muted by mutableStateOf(MicService.muted.value)
     private var silenced by mutableStateOf(MicService.silenced.value)
-    private var released by mutableStateOf(MicrophoneReleased.state.value)
+    private var released by mutableStateOf(MicService.released.value)
 
     /** True as soon as the microphone has really delivered sound in this session. */
     private var microphoneOn by mutableStateOf(false)
@@ -104,7 +77,7 @@ internal class RealBackend(private val context: Context, private val pairing: Pa
         scope.launch { MicService.muted.collect { muted = it } }
         scope.launch { MicService.silenced.collect { silenced = it } }
         scope.launch { MicService.levelDb.collect { if (it > NO_SOUND && state !is SessionState.Stopped) microphoneOn = true } }
-        scope.launch { MicrophoneReleased.state.collect { released = it } }
+        scope.launch { MicService.released.collect { released = it } }
     }
 
     fun close() = scope.cancel()

@@ -178,6 +178,32 @@ abstract class LockedPhone(notificationsAllowed: Boolean = true) {
         assertSound()
     }
 
+    /**
+     * Taps Unmute, and before the PIN is entered, the session ends and a new muted one begins. The PIN
+     * then unlocks the phone, but it was not meant for the new session.
+     */
+    protected fun checkALatePinDoesNotUnmuteTheNextSession() {
+        tap("Unmute")
+        until("Android's question for the PIN") { asksForPin() }
+        val old = MicService.session
+        MicService.stop(context)
+        until("stop") { MicService.state.value is SessionState.Stopped }
+        MicService.start(context)
+        MicService.setMuted(context, true)
+        until("the new muted session") { MicService.session != old && MicService.state.value is SessionState.Muted }
+        val before = audioFrames()
+        if (!asksForPin()) shell("wm dismiss-keyguard")    // Android may close the question with our page
+        until("the question again") { asksForPin() }
+        enterPin(PIN)
+        until("the unlocked phone") { !keyguard.isKeyguardLocked }
+        Thread.sleep(4000)                                 // longer than UnmuteActivity ever waits
+        assertTrue("the old PIN unmuted the new session", MicService.muted.value && MicService.state.value is SessionState.Muted)
+        assertEquals("sound of the new session", before, audioFrames())
+        MicService.setMuted(context, false)
+        until("live") { MicService.state.value is SessionState.Live }
+        assertSound()
+    }
+
     /** Only the page for the PIN has a button for emergency calls. Our card can still be behind it. */
     private fun asksForPin() = shows("Emergency")
 

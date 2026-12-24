@@ -80,6 +80,14 @@ class LockPageTest : LockedPhone() {
     }
 
     @Test
+    fun aLatePinOnThePageDoesNotUnmuteTheNextSession() {
+        lockInsideTheApp()
+        tap("Mute")
+        until("the muted state") { MicService.state.value is SessionState.Muted }
+        checkALatePinDoesNotUnmuteTheNextSession()
+    }
+
+    @Test
     fun thePageHidesTheLaptopIfDetailsAreHidden() {
         showDetailsOnTheLockScreen(false)
         lockInsideTheApp()
