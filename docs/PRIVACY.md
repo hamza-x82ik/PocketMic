@@ -18,7 +18,9 @@ account, no advertising, no analytics and no server.
 The Windows button **Test microphone path** plays a tone into the chosen device,
 records that device for about three seconds in memory, and then forgets it.
 
-**Your control.** Stop ends the microphone at once. *Forget phone* on the PC and
+**Your control.** Stop ends the sending at once and tells Android to release the microphone. The app
+says "Mic off" only when this has really happened. It usually takes a moment. If Android has not done
+it after three seconds, the app warns you. *Forget phone* on the PC and
 *Forget this laptop* on the phone delete the pairing. Uninstalling the phone app
 deletes its data. On the PC, also delete `%LOCALAPPDATA%\PocketMic` (see
 [INSTALL.md](INSTALL.md)). A version from the Microsoft Store deletes its data by itself.

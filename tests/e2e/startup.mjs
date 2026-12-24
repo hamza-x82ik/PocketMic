@@ -78,7 +78,7 @@ async function trial(arm, rate, number) {
     const read = (f) => readFileSync(f, "utf8").split(/\r?\n/).filter(Boolean);
     return readTrial({ name, arm, rate, code, printed: live.at, phone: read(files.phone), laptop: read(files.laptop) });
   } catch (e) {
-    return { name, arm, rate, problem: `${e.message} | ${sender?.lines.map((l) => l.text).filter((t) => !t.includes("pocketmic:")).join(" | ") ?? ""}` };
+    return { name, arm, rate, problem: `${e.message} | ${sender?.lines.map((l) => l.text).filter((t) => !t.includes("pocketmic://pair")).join(" | ") ?? ""}` };
   } finally {
     sender?.child.kill();
     receiver?.child.kill();

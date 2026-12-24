@@ -127,7 +127,8 @@ today, and policy 10.1.1 wants a listing that describes the product as it is.
 > microphone capability: used only when the user starts "Test microphone path". It plays a tone
 > into the chosen output and records it again for about three seconds, in memory only.
 >
-> Firewall rule: TCP and UDP port 8765, incoming, private networks only, for the paired phone.
+> Firewall rule: TCP and UDP port 8765, incoming, private networks only. The rule itself is not limited
+> to one phone. The product accepts sound only from the paired phone, after TLS and its credential.
 >
 > This is a first private release for a small group of testers. Source code:
 > https://github.com/hamza-x82ik/PocketMic

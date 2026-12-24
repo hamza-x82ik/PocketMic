@@ -1,13 +1,13 @@
 # What the new interface needs from the backend
 
-Checked against commit 1ff1b56. Nothing in this list has been changed or built. Until a
+Checked against commit 1ff1b56. Point 1 has been built since then, the others have not. Until a
 point is done, the real app hides the feature. It only exists in the previews.
 
 ## Needed for a designed feature
 
 | # | Design | What exists in 1ff1b56 | What is missing |
 |---|---|---|---|
-| 1 | Phone, "Stopping" until the microphone is really off | `MicService` reports `Stopped` at once and corrects it after up to 3 seconds if Android has not released the microphone | A fact such as `captureActive`, true from opening until the confirmed release |
+| 1 | Phone, "Stopping" until the microphone is really off | **Done.** `MicService.released` is false from the opening until Android has confirmed the release | Nothing |
 | 2 | Phone, "Stops trying in 0:43" | `MicSession` has a private deadline. `Reconnecting` only carries a reason | The deadline inside `Connecting` and `Reconnecting` |
 | 3 | Phone, "No output" while live | Windows only checks its output when a phone connects | A new message from Windows to the phone, on connect and on every change. This changes `protocol/v1.md`, both programs, the fixtures and the tests |
 

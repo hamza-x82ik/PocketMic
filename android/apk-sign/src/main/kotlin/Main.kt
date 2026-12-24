@@ -1,9 +1,11 @@
 import com.android.apksig.ApkSigner
 import com.android.apksig.ApkVerifier
 import com.android.apksig.apk.ApkUtils
+import com.android.apksig.internal.apk.AndroidBinXmlParser
 import com.android.apksig.util.DataSources
 import java.io.File
 import java.io.RandomAccessFile
+import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -58,7 +60,22 @@ private fun check(apk: File) {
     println("Valid signature: $apk")
     println("Key fingerprint (SHA-256): ${sha256(result.signerCertificates.single().encoded)}")
     println("File checksum   (SHA-256): ${sha256(apk.readBytes())}")
+    val manifest = RandomAccessFile(apk, "r").use { ApkUtils.getAndroidManifest(DataSources.asDataSource(it)) }
+    println("App: ${ApkUtils.getPackageNameFromBinaryAndroidManifest(manifest.duplicate().order(manifest.order()))}")
+    println("Version: ${versionName(manifest)} (${ApkUtils.getVersionCodeFromBinaryAndroidManifest(manifest.duplicate().order(manifest.order()))})")
 }
+
+/** The library has a function for the version code, but none for the name that people see. */
+private fun versionName(manifest: ByteBuffer): String {
+    val parser = AndroidBinXmlParser(manifest.duplicate().order(manifest.order()))
+    while (parser.next() != AndroidBinXmlParser.EVENT_END_DOCUMENT) {
+        if (parser.eventType != AndroidBinXmlParser.EVENT_START_ELEMENT) continue
+        for (i in 0 until parser.attributeCount) if (parser.getAttributeNameResourceId(i) == VERSION_NAME) return parser.getAttributeStringValue(i)
+    }
+    return "unknown"
+}
+
+private const val VERSION_NAME = 0x0101021c      // android.R.attr.versionName
 
 /** A debug build can be examined by any program on a connected PC. It must never be published. */
 private fun refuseTestBuild(apk: File) = RandomAccessFile(apk, "r").use {

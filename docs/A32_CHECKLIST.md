@@ -4,7 +4,7 @@ First install the app with [INSTALL_A32.md](INSTALL_A32.md). Then go from top to
 Write **pass**, **fail** or **skipped** behind each number. A fail is a useful result: write
 down the exact words on the screen and take a screenshot.
 
-App: commit `b7f7da6`. Date: __________ Android: ______ One UI: ______
+App: commit `COMMIT`. Date: __________ Android: ______ One UI: ______
 
 **Rules**
 
@@ -21,6 +21,7 @@ App: commit `b7f7da6`. Date: __________ Android: ______ One UI: ______
 | A1 | Open Duovaaz | You see "Use this phone as your laptop's microphone". Nothing is cut off | |
 | A2 | Switch the phone between light and dark mode | The app follows, all words are easy to read | |
 | A3 | Settings, Display, Font size and style: largest size. Open Duovaaz | All buttons can still be reached, if needed by scrolling. Set the size back | |
+| A3b | Settings, Display, Screen zoom: largest, and the largest font size together. Open Duovaaz | No word is broken in the middle. Set both back | |
 | A4 | Tap **Enter details by hand**, then use Back | It opens and closes. Nothing is stuck | |
 
 ### Permissions
@@ -57,9 +58,10 @@ Set a PIN and add your fingerprint on the phone before you start.
 | B1 | Pair, then tap **Start** and refuse the microphone | "Microphone access is off". No session starts | |
 | B2 | Tap **Start** again. Allow the microphone and notifications | "Live", and the level moves when you speak | |
 | B3* | Record 30 seconds of speech on the PC | Every word is clear, no gaps | |
-| B4* | Tap **Mute**, speak, tap **Unmute**, speak | Silence, then sound. No word from the muted time appears | |
+| B4* | Tap **Mute**, count aloud without a pause, tap **Unmute** while you count | Silence, then sound. **No number from the muted time appears**, also not the end of one. Repeat it five times | |
 | B5* | Tap **Stop**. Tap **Start** and at once **Mute**, then speak | Nothing is recorded until you unmute | |
 | B6 | Tap **Stop** | "Mic off." after a moment, and Android's green microphone dot goes away | |
+| B6b* | Tap **Start** and speak at once. Repeat it five times | Write down how much of the beginning is missing | |
 
 ### Lock-screen page and fingerprint
 
@@ -79,6 +81,9 @@ once.
 | B14 | Lock again, tap **Unlock**, use your finger | Duovaaz opens, the session goes on | |
 | B15 | Lock again, tap **Stop** | The session ends without a PIN. The page closes, the phone stays locked | |
 | B16 | Start and lock again, touch nothing | The screen turns off by itself after the usual time | |
+| B16b | Start a session, press Home and lock the phone at once. Press the side button. Five times | You see Samsung's own lock screen, not the page of Duovaaz | |
+| B16c | Leave Duovaaz open and lock the phone. Ten times | The page appears each time. If not, write down how often. Mute and Stop must then work on the notification card | |
+| B16d | On the page, mute, tap **Unmute** and leave the PIN question open. On the PC, choose **Disconnect phone**. Then type the PIN | The microphone stays off. Nothing starts by itself | |
 
 ### Notification card
 
@@ -118,7 +123,7 @@ results.
 
 ## Most important
 
-If **B9, B10, B13, B19 or B21** fails, stop using the app and report it first. These points
+If **B4, B9, B10, B13, B16d, B19 or B21** fails, stop using the app and report it first. These points
 protect your microphone and your privacy.
 
 ## What the automatic tests already cover

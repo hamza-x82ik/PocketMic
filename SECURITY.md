@@ -8,8 +8,13 @@ Only the newest version is supported.
 
 ## Design
 
-- The microphone starts only when the user presses Start. Android shows a
-  notification with a Stop button the whole time.
+- The microphone starts only when the user presses Start. While it runs, the app has a
+  notification with a Stop button. If the user turned notifications off, Android hides it. Then the
+  app says so before and during a session, and Stop is in the app and on its lock-screen page.
+- Stop ends the sending at once. "Mic off" appears only when Android has really released the microphone.
+- Sound that was recorded while muted is never sent. The phone knows how old each piece of sound is.
+- Every button in a notification or on the lock screen belongs to one session. An old one, or a PIN
+  that is typed too late, does nothing to a newer session.
 - Sound is encrypted with TLS 1.2 or newer and goes only to the paired PC. It is
   never stored and never sent to a server.
 - The phone accepts only the certificate it saw during pairing.

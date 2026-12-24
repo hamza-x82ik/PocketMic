@@ -102,7 +102,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Tests, lint, debug APK and unsigned release APK
         working-directory: android
-        run: ./gradlew :core:test :ui-preview:test :app:lintDebug :app:assembleDebug :app:assembleRelease --continue
+        run: ./gradlew :core:test :ui-preview:test :app:lintDebug :app:assembleDebug :app:assembleRelease -Pcommit=${{ github.sha }} --continue
       - name: Did every expected test run?
         run: |
           node --test tests/tools/check-results.test.mjs
