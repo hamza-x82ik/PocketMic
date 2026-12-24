@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -92,25 +93,47 @@ fun HomeScreen(facts: HomeFacts, levelDb: () -> Float, actions: HomeActions, ins
                 }
             }
         }
-        Row(
+        BoxWithConstraints(
             Modifier.align(Alignment.CenterHorizontally)
                 .windowInsetsPadding(insets.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                 .widthIn(max = 560.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            val wide = Modifier.weight(1f)
+            val wide = Modifier.fillMaxWidth()
             when (facts.buttons) {
                 Buttons.Start -> PillButton("Start", MicIcons.Mic, ButtonLook.Main, actions.start, wide, enabled = facts.canStart)
                 Buttons.TryAgain -> PillButton("Try again", MicIcons.Mic, ButtonLook.Main, actions.start, wide, enabled = facts.canStart)
                 Buttons.PairAgain -> PillButton("Pair again", null, ButtonLook.Main, actions.pairAgain, wide)
-                Buttons.Mute -> PillButton("Mute", MicIcons.MicOff, ButtonLook.Main, actions.mute, wide)
-                Buttons.Unmute -> PillButton("Unmute", MicIcons.Mic, ButtonLook.Quiet, actions.unmute, wide, spoken = "Muted. Tap to unmute")
                 Buttons.Busy -> PillButton("Stopping\u2026", MicIcons.Stop, ButtonLook.Quiet, {}, wide, enabled = false)
-            }
-            if (facts.buttons == Buttons.Mute || facts.buttons == Buttons.Unmute) {
-                PillButton("Stop", MicIcons.Stop, ButtonLook.Outlined, actions.stop, Modifier.widthIn(min = 116.dp))
+                Buttons.Mute, Buttons.Unmute -> MuteAndStop(facts.buttons == Buttons.Unmute, actions, room = maxWidth)
             }
         }
+    }
+}
+
+/**
+ * Both buttons next to each other. With large text on a narrow phone, "Unmute" would break in the
+ * middle. Then the icons go first, because the words say the same. If even that is too wide, Stop
+ * comes below. The longer word always decides, so Stop never moves when the user mutes.
+ */
+@Composable
+private fun MuteAndStop(muted: Boolean, actions: HomeActions, room: Dp) {
+    val gap = 20.dp
+    val stopWidth = 116.dp
+    val first = pillWidth("Unmute", icon = true) + gap + max(pillWidth("Stop", icon = true), stopWidth)
+    val withoutIcons = pillWidth("Unmute", icon = false) + gap + max(pillWidth("Stop", icon = false), stopWidth)
+    val icons = first <= room
+
+    val mute: @Composable (Modifier) -> Unit = {
+        if (muted) PillButton("Unmute", MicIcons.Mic.takeIf { icons }, ButtonLook.Quiet, actions.unmute, it, spoken = "Muted. Tap to unmute")
+        else PillButton("Mute", MicIcons.MicOff.takeIf { icons }, ButtonLook.Main, actions.mute, it)
+    }
+    val stop: @Composable (Modifier) -> Unit = {
+        PillButton("Stop", MicIcons.Stop.takeIf { icons }, ButtonLook.Outlined, actions.stop, it)
+    }
+    if (icons || withoutIcons <= room) {
+        Row(horizontalArrangement = Arrangement.spacedBy(gap)) { mute(Modifier.weight(1f)); stop(Modifier.widthIn(min = stopWidth)) }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { mute(Modifier.fillMaxWidth()); stop(Modifier.fillMaxWidth()) }
     }
 }
 

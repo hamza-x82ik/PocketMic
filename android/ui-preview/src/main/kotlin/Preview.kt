@@ -27,7 +27,7 @@ import java.io.File
 import org.jetbrains.skia.EncodedImageFormat
 
 /** Roboto is the font of Android. Without this file the pictures use the font of the computer. */
-val roboto: FontFamily = File("ui-preview/fonts/Roboto.ttf").takeIf { it.exists() }?.let { file ->
+val roboto: FontFamily = listOf("ui-preview/fonts/Roboto.ttf", "fonts/Roboto.ttf").map(::File).firstOrNull { it.exists() }?.let { file ->
     FontFamily(listOf(FontWeight.Normal, FontWeight.SemiBold).map { weight ->
         Font(file, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
     })

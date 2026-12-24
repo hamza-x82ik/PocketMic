@@ -79,6 +79,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
@@ -191,16 +192,27 @@ fun PillButton(
         modifier.dimmedIf(!enabled).shrinks(press).heightIn(min = 64.dp).clip(CircleShape).background(background)
             .then(if (look == ButtonLook.Outlined) Modifier.border(2.5.dp, colors.text, CircleShape) else Modifier)
             .clicks(press, CircleShape, enabled, onClick = onClick)
-            .padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = PILL_EDGE),
+        horizontalArrangement = Arrangement.spacedBy(PILL_GAP, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(23.dp), tint = content)
+        if (icon != null) Icon(icon, null, Modifier.size(PILL_ICON), tint = content)
         Text(
             label, Modifier.clearAndSetSemantics { text = AnnotatedString(spoken) },
             style = LocalMicType.current.bodyStrong, color = content, textAlign = TextAlign.Center,
         )
     }
+}
+
+private val PILL_EDGE = 12.dp
+private val PILL_GAP = 8.dp
+private val PILL_ICON = 23.dp
+
+/** How much room a [PillButton] needs for its label in one line, with the user's own text size. */
+@Composable
+fun pillWidth(label: String, icon: Boolean): Dp {
+    val text = rememberTextMeasurer().measure(label, LocalMicType.current.bodyStrong, softWrap = false).size.width
+    return with(LocalDensity.current) { (text + 1).toDp() } + PILL_EDGE * 2 + if (icon) PILL_ICON + PILL_GAP else 0.dp
 }
 
 enum class WideLook { Main, Second, OnPanel, Destructive }
