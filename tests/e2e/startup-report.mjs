@@ -28,6 +28,12 @@ export function readTrial({ name, arm, rate, code, printed, phone, laptop }) {
   let burst = 0, run = 0;
   offers.forEach((e, i) => { run = i > 0 && e.at - offers[i - 1].at < 2e6 ? run + 1 : 1; burst = Math.max(burst, run); });
 
+  // How long a frame was on its way, and the longest time in which the receiver read nothing.
+  const sentAt = new Map(second.filter((e) => e.what === "written").map((e) => [e.number, e.at]));
+  const early = arrived.filter((e) => open && e.at - open.at < 1.5e9);
+  const slowest = Math.max(0, ...early.map((e) => (sentAt.has(e.number) ? ms({ at: sentAt.get(e.number) }, e) : 0)));
+  const silent = Math.max(0, ...early.slice(1).map((e, i) => ms(early[i], e)));
+
   let expected = 0, gaps = 0;
   for (const e of arrived) { gaps += Math.max(0, e.number - expected); expected = e.number + 1; }
 
@@ -49,7 +55,7 @@ export function readTrial({ name, arm, rate, code, printed, phone, laptop }) {
     burst, fullest: Math.max(0, ...offers.map((e) => e.extra)),
     // The laptop
     pcReadyToListening: ms(pcReady, pcAfter.find((e) => e.what === "listening")),
-    pcReadyToFirst: ms(pcReady, arrived[0]), flight: ms(written, arrived[0]),
+    pcReadyToFirst: ms(pcReady, arrived[0]), flight: ms(written, arrived[0]), slowestFlight: slowest, receiverSilent: silent,
     sinkAsks: ms(pcReady, pc.findLast((e) => e.what === "sink-asks")), sinkHears: ms(pcReady, pcAfter.find((e) => e.what === "sink-hears")),
     // The test program that reads the text "Live"
     printed: first("announced") && printed ? Math.round((printed - first("announced").at) / 1e4) / 100 : null,
@@ -69,5 +75,5 @@ export function describeGroup(title, results) {
   const lost = good.map((r) => r.lost);
   return `${title}: ${results.length} starts, ${results.length - good.length} without a result, `
     + `${lost.filter((n) => n > 0).length} with lost frames, ${lost.filter((n) => n > 10).length} above the limit, lost ${lost.filter((n) => n > 0).join(" ") || "none"}\n`
-    + `    median/95%/max in ms: ${["startToReady", "openToTaken", "openToTakenCpu", "confirm", "announce", "ping", "pingToTaken", "firstWrite", "longestWrite", "producerLate", "burst", "fullest", "pcReadyToListening", "pcReadyToFirst", "sinkHears", "printed"].map(show).join(", ")}`;
+    + `    median/95%/max in ms: ${["startToReady", "openToTaken", "openToTakenCpu", "confirm", "announce", "ping", "pingToTaken", "firstWrite", "longestWrite", "producerLate", "burst", "fullest", "pcReadyToListening", "pcReadyToFirst", "slowestFlight", "receiverSilent", "sinkHears", "printed"].map(show).join(", ")}`;
 }

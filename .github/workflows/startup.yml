@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3]
+        part: [1, 2, 3, 4, 5]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
@@ -42,8 +42,9 @@ jobs:
           (cd android && ./gradlew :sender-cli:installDist -q)
           wait $first
           (cd android && ./gradlew --stop)
-      - name: Ten cold starts per rate, alone and six at a time
-        run: node tests/e2e/startup.mjs startup-results 10 ${{ matrix.part }}
+      # 5 machines x 6 = 30 cold starts per rate and arm. More machines are quicker, and more independent.
+      - name: Six cold starts per rate, alone and six at a time
+        run: node tests/e2e/startup.mjs startup-results 6 ${{ matrix.part }}
       - uses: actions/upload-artifact@v5
         if: always()
         with:

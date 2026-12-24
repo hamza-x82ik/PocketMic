@@ -95,7 +95,9 @@ class MicSession(
     fun start() {
         check(netThread == null) { "A session can only be started once" }
         lock.withLock { startDeadline() }
-        netThread = thread(name = "pocketmic-net", isDaemon = true) { run() }
+        // This thread sends the sound and has at most 100 ms before the queue overflows. So it may go
+        // first when the phone is busy, like the thread that reads the microphone.
+        netThread = thread(name = "pocketmic-net", isDaemon = true, priority = Thread.MAX_PRIORITY) { run() }
         thread(name = "pocketmic-guard", isDaemon = true) { guard() }
     }
 
@@ -302,6 +304,7 @@ class MicSession(
         output.write(Messages.encode(MessageType.HELLO, Hello.serializer(), hello))
 
         trace?.add("hello")
+        practise()
         val ready = awaitReady(reader)
         trace?.add("ready-read")
         if (!activate(current, ready)) throw IOException("The laptop answered too late.")
@@ -349,6 +352,18 @@ class MicSession(
         }
         output.write(Messages.encode(MessageType.STOP, Stop.serializer(), Stop("user")))
         return "stopped"
+    }
+
+    /**
+     * Does everything once that sending needs, without sending it. The first time is slow, because the
+     * code has to be loaded. After READY the sound is already waiting, and here only the network is.
+     */
+    private fun practise() {
+        Messages.encode(MessageType.PING, Ping.serializer(), Ping(0, true))
+        Messages.encode(MessageType.MUTE, Mute.serializer(), Mute(false))
+        val trial = AudioQueue().apply { offer(ShortArray(config.sampleRate / 100)) }
+        trial.poll(0)?.let { encodeAudioFrame(it.sequence, it.sampleIndex, it.samples) }
+        trace?.add("practised")
     }
 
     private fun awaitReady(reader: FrameReader): Ready {

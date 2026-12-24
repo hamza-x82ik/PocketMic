@@ -69,7 +69,7 @@ async function trial(arm, rate, number) {
       uri = uri.replace(`p=${port}`, `p=${port + 1}`);
     }
     const extra = arm === "muted" ? ["--mute-at", "0", "--unmute-at", "2"] : [];
-    sender = startWatch(java, ["-cp", senderLib, "MainKt", uri, arm === "warm" ? "5" : "3", String(rate), "--host", "127.0.0.1", "--trace", files.phone, ...extra]);
+    sender = startWatch(java, ["-cp", senderLib, "MainKt", uri, "8", String(rate), "--host", "127.0.0.1", "--trace", files.phone, ...extra]);
     const live = await until("live", () => sender.lines.find((l) => /STATE (Live|Muted)/.test(l.text)));
     if (arm === "warm") { await sleep(1500); sockets.forEach((s) => s.destroy()); }
     const code = await sender.exited;
