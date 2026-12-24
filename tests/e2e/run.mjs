@@ -81,7 +81,7 @@ async function scenario(name, port, { rate = 48000, extra = [], link = false, du
       if (event) events[event[1]] = Number(event[2]);
     }
     check(events.end, "the phone program did not report its end");
-    const summary = verify({ rows, events: { live, seconds, ...events }, sender });
+    const summary = verify({ rows, events: { live, seconds, rate, ...events }, sender });
     console.log(`PASS  ${name}: ${summary}\n      ${timing(rows, sender)}`);
     return true;
   } catch (e) {
@@ -112,7 +112,14 @@ const results = await Promise.all([
   scenario("16 kHz stream (Bluetooth quality)", 18767, { rate: 16000, verify: ({ rows, events }) => describe(checkStream(rows, events)) }),
   scenario("mute and unmute", 18768, {
     extra: ["--mute-at", "8", "--unmute-at", "16"],
-    verify: ({ rows, events }) => `silent while muted, afterwards ${describe(checkMute(rows, events))}`,
+    verify: ({ rows, events, sender }) => {
+      const result = checkMute(rows, events);
+      // The rows prove that the laptop knew it. The phone has to say it at the right time too.
+      const said = (text, from, to) => sender.lines.some((l) => text.test(l.text) && l.time >= from - 50 && l.time <= to);
+      check(said(/^STATE Muted/, events.mute, events.unmute), "the phone did not report the mute");
+      check(said(/^STATE Live/, events.unmute, events.end), "the phone did not report the unmute");
+      return `silent while muted, afterwards ${describe(result)}`;
+    },
   }),
   scenario("receiver restarts, pairing is remembered", 18770, {
     during: async (_, restart) => {
@@ -122,7 +129,7 @@ const results = await Promise.all([
     verify: ({ rows, events, sender }) => {
       const back = sender.lines.find((l) => l.time > events.restarted && /STATE Live/.test(l.text));
       check(back, `no recovery: ${sender.lines.map((l) => l.text).join(" | ")}`);
-      const after = checkRecovery(rows, { back: back.time, end: events.end });
+      const after = checkRecovery(rows, { back: back.time, end: events.end, rate: events.rate });
       return `live again ${((back.time - events.restarted) / 1000).toFixed(1)} s after the restart, without pairing. Then ${describe(after)}`;
     },
   }),
@@ -142,7 +149,7 @@ const results = await Promise.all([
       check(back, "no recovery");
       const recovery = (back.time - events.restored) / 1000;
       check(recovery < 15, `recovery took ${recovery} s`);
-      const after = checkRecovery(rows, { back: back.time, end: events.end });
+      const after = checkRecovery(rows, { back: back.time, end: events.end, rate: events.rate });
       return `recovered ${recovery.toFixed(1)} s after the link returned. Then ${describe(after)}`;
     },
   }),

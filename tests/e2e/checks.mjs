@@ -38,6 +38,13 @@ export const LIMITS = {
   maxMissingAtStart: 10,    // frames lost before the judged part begins
 };
 
+/** The only sample rates that phone and laptop agree on, see protocol/v1.md. */
+export const RATES = [16000, 44100, 48000];
+
+// A frame lasts 10 ms, so 100 of them arrive in a second. The buffer holds a tenth of a second and a
+// pause of the machine is allowed, therefore a single second may be uneven. The whole time may not.
+const FRAMES_PER_SECOND = 100, FRAMES_IN_ONE_SECOND = [50, 150], FRAMES_TOLERANCE = 50;
+
 export class CheckFailed extends Error {}
 const check = (ok, message) => { if (!ok) throw new CheckFailed(message); };
 
@@ -53,9 +60,11 @@ const COUNTERS = ["frames", "missing", "underflows", "droppedSamples"];
 function checkNumbers(rows, what) {
   const number = (v, name) => check(typeof v === "number" && Number.isFinite(v), `${what}: ${name} is not a measurement: ${v}`);
   for (const r of rows) {
+    check(Array.isArray(r.blocks), `${what}: row ${r.n} has no blocks`);
     for (const key of ["n", "rate", "depthMs", "ppm", ...COUNTERS]) number(r[key], `${key} of row ${r.n}`);
     for (const key of ["n", "rate", ...COUNTERS])
       check(Number.isInteger(r[key]) && r[key] >= 0, `${what}: ${key} of row ${r.n} is not a measurement: ${r[key]}`);
+    check(r.depthMs >= 0, `${what}: depthMs of row ${r.n} is not a measurement: ${r.depthMs}`);
     r.blocks.forEach((b, i) => { for (const key of ["at", "toneDb", "peakDb", "purity"]) number(b[key], `${key} of block ${r.n}.${i}`); });
   }
 }
@@ -72,13 +81,30 @@ function checkTimes(rows, from, to, what) {
   }
 }
 
-/** Rows that lie completely inside the judged time. Nothing reconnects there, so counters only grow. */
-function rowsInside(rows, from, to, what) {
+/**
+ * Rows that lie completely inside the judged time. Nothing reconnects there, so counters only grow and
+ * the sample rate is the one that was agreed on. Outside of a session the sink reports the rate 0.
+ */
+function rowsInside(rows, from, to, what, rate) {
   const inside = rows.filter((r) => r.blocks[0].at - BLOCK_MS >= from && r.blocks.at(-1).at <= to);
   check(inside.length > 0, `${what}: no complete second was measured`);
   for (let i = 1; i < inside.length; i++) for (const key of COUNTERS)
     check(inside[i][key] >= inside[i - 1][key], `${what}: ${key} went back from ${inside[i - 1][key]} to ${inside[i][key]} in second ${inside[i].n}`);
+  const wanted = rate ?? inside[0].rate;
+  const strange = inside.find((r) => !RATES.includes(r.rate) || r.rate !== wanted);
+  check(!strange, `${what}: the sample rate was ${strange?.rate} in second ${strange?.n}, expected ${RATES.includes(wanted) ? wanted : RATES.join(", ")}`);
   return inside;
+}
+
+/** The phone sends without a break, so frames must arrive all the time. Anything else is no real measurement. */
+function checkFrames(inside, what) {
+  const [least, most] = FRAMES_IN_ONE_SECOND;
+  for (let i = 1; i < inside.length; i++) {
+    const came = inside[i].frames - inside[i - 1].frames;
+    check(came >= least && came <= most, `${what}: ${came} frames arrived in second ${inside[i].n}, expected about ${FRAMES_PER_SECOND}`);
+  }
+  const all = inside.at(-1).frames - inside[0].frames, expected = (inside.length - 1) * FRAMES_PER_SECOND;
+  check(Math.abs(all - expected) <= FRAMES_TOLERANCE, `${what}: ${all} frames arrived in ${inside.length - 1} seconds, expected ${expected}`);
 }
 
 /** The measurement itself must be complete. A missing part would hide a missing sound. */
@@ -102,7 +128,7 @@ const show = (b) => `${b.id}: tone ${b.toneDb} dB, peak ${b.peakDb} dB, purity $
  * level and undisturbed. A shared build machine can pause for a moment, therefore a
  * small, fixed amount of disturbance is allowed. Returns the measured values.
  */
-export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
+export function checkTone(rows, { from, to, minMs = 4000, what = "tone", rate }) {
   check(to - from >= minMs, `${what}: only ${to - from} ms to judge, at least ${minMs} ms are needed`);
   checkNumbers(rows, what);
   const blocks = blocksBetween(rows, from, to);
@@ -117,7 +143,8 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   check(bad.length * BLOCK_MS <= LIMITS.maxBadTotalMs, `${what}: disturbed for ${bad.length * BLOCK_MS} ms in total (${examples})`);
 
   // Counters belong to a session. The first row in the window is the reference for the others.
-  const inside = rowsInside(rows, from, to, what);
+  const inside = rowsInside(rows, from, to, what, rate);
+  checkFrames(inside, what);
   const dead = inside.find((r) => r.state !== "Live");
   check(!dead, `${what}: the receiver reported ${dead?.state} in second ${dead?.n}`);
   const grew = (key) => inside.filter((r, i) => i > 0 && r[key] > inside[i - 1][key]).length;
@@ -142,14 +169,18 @@ export function checkTone(rows, { from, to, minMs = 4000, what = "tone" }) {
   return { seconds: Math.round((to - from) / 1000), badMs: bad.length * BLOCK_MS, longestMs: longest * BLOCK_MS, underflows, drops, missingAtStart, maxPpm: Math.max(...inside.map((r) => Math.abs(r.ppm))), last };
 }
 
-/** Every single block of this time must be silent. There is no allowance. */
-export function checkSilence(rows, { from, to, minMs = 1000, what = "silence" }) {
+/**
+ * Every single block of this time must be silent. There is no allowance. The receiver must also know
+ * that the phone is muted: silence while it reports "Live" would be lost sound, not a mute.
+ */
+export function checkSilence(rows, { from, to, minMs = 1000, what = "silence", rate }) {
   check(to - from >= minMs, `${what}: only ${to - from} ms to judge, at least ${minMs} ms are needed`);
   checkNumbers(rows, what);
   const blocks = blocksBetween(rows, from, to);
   checkCoverage(rows, blocks, from, to, what);
   checkTimes(rows, from, to, what);
-  rowsInside(rows, from, to, what);
+  const unaware = rowsInside(rows, from, to, what, rate).find((r) => r.state !== "Muted");
+  check(!unaware, `${what}: the receiver reported ${unaware?.state} in second ${unaware?.n}`);
   const loud = blocks.filter((b) => b.peakDb >= LIMITS.silenceDb);
   check(loud.length === 0, `${what}: sound leaked in ${loud.length} blocks (${loud.slice(0, 4).map(show).join("; ")})`);
   return { seconds: (to - from) / 1000 };
@@ -158,18 +189,18 @@ export function checkSilence(rows, { from, to, minMs = 1000, what = "silence" })
 // ---------- One rule for each kind of scenario ----------
 
 /** A stream without any planned interruption. */
-export function checkStream(rows, { live, end, seconds }) {
-  return checkTone(rows, { from: live + LIMITS.startMs, to: end, minMs: seconds * 800, what: "stream" });
+export function checkStream(rows, { live, end, seconds, rate }) {
+  return checkTone(rows, { rate, from: live + LIMITS.startMs, to: end, minMs: seconds * 800, what: "stream" });
 }
 
 /** Tone, then silence from mute to unmute, then the tone again. */
-export function checkMute(rows, { live, mute, unmute, end }) {
-  checkTone(rows, { from: live + LIMITS.startMs, to: mute, minMs: 3000, what: "before the mute" });
-  checkSilence(rows, { from: mute + LIMITS.muteMs, to: unmute, minMs: 5000, what: "while muted" });
-  return checkTone(rows, { from: unmute + LIMITS.muteMs, to: end, minMs: 5000, what: "after the unmute" });
+export function checkMute(rows, { live, mute, unmute, end, rate }) {
+  checkTone(rows, { rate, from: live + LIMITS.startMs, to: mute, minMs: 3000, what: "before the mute" });
+  checkSilence(rows, { rate, from: mute + LIMITS.muteMs, to: unmute, minMs: 5000, what: "while muted" });
+  return checkTone(rows, { rate, from: unmute + LIMITS.muteMs, to: end, minMs: 5000, what: "after the unmute" });
 }
 
 /** The stream came back at the given time and must be good until the end. */
-export function checkRecovery(rows, { back, end }) {
-  return checkTone(rows, { from: back + LIMITS.recoverMs, to: end, minMs: 4000, what: "after the recovery" });
+export function checkRecovery(rows, { back, end, rate }) {
+  return checkTone(rows, { rate, from: back + LIMITS.recoverMs, to: end, minMs: 4000, what: "after the recovery" });
 }

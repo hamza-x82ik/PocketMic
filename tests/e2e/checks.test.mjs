@@ -221,3 +221,74 @@ test("one burst may drop a quarter of a second of sound, not more", () => {
   r.slice(12).forEach((x) => { x.droppedSamples = 12_001; });
   rejects(stream, r, /thrown away/);
 });
+
+// The reviewer's impossible records (finding D03).
+
+test("a sample rate that nobody agreed on is rejected", () => {
+  for (const rate of [0, 960_000, 47_999, 8000]) {
+    const r = rows();
+    r.forEach((x) => { x.rate = rate; });
+    rejects(stream, r, /the sample rate was/);
+  }
+  let r = rows();                                    // a wrong rate must not make lost sound look small
+  r.slice(5).forEach((x) => { x.rate = 960_000; x.droppedSamples = 24_000; });
+  rejects(stream, r, /the sample rate was 960000/);
+  r = rows();
+  r[12].rate = 44_100;                               // it cannot change during a session
+  rejects(stream, r, /the sample rate was 44100 in second 12, expected 48000/);
+  r = mutedRows();
+  r[12].rate = 0;
+  rejects(muting, r, /the sample rate was 0/);
+  assert.throws(() => checkStream(rows(), { live, end, seconds: 30, rate: 16_000 }), /the sample rate was 48000 .* expected 16000/);
+});
+
+test("the sink may report the rate 0 while no phone is connected", () => {
+  const r = rows((at) => at > live + 5000 && at <= live + 15_000);
+  r.forEach((x) => { if (x.n >= 5 && x.n < 14) { x.rate = 0; x.state = "Waiting"; x.frames = 0; } else if (x.n >= 14) x.frames = (x.n - 14) * 100; });
+  recovery(r);
+});
+
+test("a negative buffer is rejected", () => {
+  for (const row of [0, 5, 12]) {
+    const r = rows();
+    r[row].depthMs = -1;
+    rejects(stream, r, /depthMs of row \d+ is not a measurement/);
+  }
+});
+
+test("a perfect tone without arriving frames is rejected", () => {
+  let r = rows();
+  r.forEach((x) => { x.frames = 0; });
+  rejects(stream, r, /0 frames arrived/);
+  r = rows();
+  r.slice(12).forEach((x) => { x.frames -= 100; });  // one second without a frame
+  rejects(stream, r, /0 frames arrived in second 12/);
+  r = rows();
+  r.forEach((x) => { x.frames = x.n * 90; });        // every second looks possible, all together do not
+  rejects(stream, r, /frames arrived in 27 seconds, expected 2700/);
+  r = rows();
+  r.slice(12).forEach((x) => { x.frames += 100; });
+  rejects(stream, r, /200 frames arrived in second 12/);
+});
+
+test("frames that come a little unevenly pass", () => {
+  const r = rows();
+  r[12].frames -= 25;                                // a pause of a quarter of a second, then all of them at once
+  stream(r);
+});
+
+test("silence is no mute if the receiver calls it live", () => {
+  const r = mutedRows();
+  r[12].state = "Live";
+  rejects(muting, r, /while muted: the receiver reported Live in second 12/);
+  r[12].state = "Waiting";
+  rejects(muting, r, /while muted: the receiver reported Waiting in second 12/);
+});
+
+test("a row without blocks is a failed check, not a crash", () => {
+  for (const blocks of [undefined, null, "20"]) {
+    const r = rows();
+    r[12].blocks = blocks;
+    rejects(stream, r, /row 12 has no blocks/);
+  }
+});
