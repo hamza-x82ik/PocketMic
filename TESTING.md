@@ -51,7 +51,8 @@ in a newer one.
 **The first moments of the sound** have their own measurement, `node tests/e2e/startup.mjs FOLDER`. It
 starts the real programs many times and writes down when every step happened. It judges nothing. The
 limit for lost sound stays in `checks.mjs`. On GitHub it runs as *Start of the sound* and keeps every
-result, also the bad ones.
+result, also the bad ones. `tests/e2e/startup-compare.sh` lets several commits take turns on the same
+machine. Only such a comparison shows whether a change helped, because GitHub's machines differ a lot.
 
 The end-to-end test replaces two things: a tone instead of the microphone and a
 measuring sink instead of the sound card. It proves nothing about real Wi-Fi,

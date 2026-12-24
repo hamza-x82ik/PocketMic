@@ -6,8 +6,11 @@
   Duovaaz does not check the version. See [docs/STORE.md](docs/STORE.md).
 - From 2027, Android will ask more of apps from outside Google Play. See
   [docs/ANDROID_RELEASES.md](docs/ANDROID_RELEASES.md).
-- In some automatic tests, up to about 0.4 seconds of sound were lost right after the start.
-  The cause is not known yet. See CODEX_UI_HANDOFF.md.
+- Right after "Live", a few hundredths of a second can be missing when the phone or the network is very
+  busy, because the phone keeps at most 0.1 seconds of unsent sound. In measurements with six
+  starts at the same time on one overloaded machine, about 4 of 100 starts lost something, at most
+  0.2 seconds. A start alone never lost anything. For the same reason, the automatic end-to-end test,
+  which also starts six at once, can still fail now and then. Not yet measured on a real phone.
 - After 60 seconds without a link, for example after the laptop slept, the phone
   releases the microphone. Press Start again. This is intended.
 - Windows Firewall blocks the phone on networks marked *Public* until you allow it.
