@@ -13,7 +13,12 @@ java {
 
 kotlin {
     // The simulated laptop is also used by the app's tests on a device.
-    sourceSets.named("test") { kotlin.srcDir("src/testShared/kotlin") }
+    sourceSets.named("test") {
+        kotlin.srcDir("src/testShared/kotlin")
+        // The reviewer's own tests, exactly as delivered. See tests/independent/README.md.
+        kotlin.srcDir("../../tests/independent/core")
+        if (providers.gradleProperty("measure").isPresent) kotlin.srcDir("../../tests/independent/measure")
+    }
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         allWarningsAsErrors.set(true)

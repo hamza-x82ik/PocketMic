@@ -85,6 +85,9 @@ class MicSession(
     @Volatile var muted = config.startMuted
         private set
 
+    /** Protected by [muteGate]. Sound from before this moment is never sent: the user was muted, or had not started yet. */
+    private var openSince = System.nanoTime()
+
     val stats get() = SessionStats(framesSent, queue.dropped, roundTripMs, connections)
 
     fun start() {
@@ -94,13 +97,31 @@ class MicSession(
         thread(name = "pocketmic-guard", isDaemon = true) { guard() }
     }
 
-    /** Takes one complete 10 ms frame from the microphone. Never blocks on the network. */
-    fun offer(samples: ShortArray) = synchronized(muteGate) {
-        if (!muted && !stopped && !finished && link?.ready == true) queue.offer(samples)
-    }
+    /**
+     * Takes one complete 10 ms frame from the microphone. Never blocks on the network.
+     *
+     * A frame can arrive here long after it was recorded. What counts is when it was recorded:
+     * sound from a muted time is refused, also if the user has unmuted since.
+     *
+     * @param recordedSince no sample was recorded before this moment. Normally the [FrameNote] of the
+     *   recording thread says so. Who offers a frame without one confirms that it is new.
+     */
+    fun offer(samples: ShortArray, recordedSince: Long = FrameNote.current()?.recordedSince ?: System.nanoTime()): Boolean =
+        synchronized(muteGate) {
+            if (recordedSince - openSince < 0) {
+                FrameNote.current()?.tooOld = true
+                return false
+            }
+            if (muted || stopped || finished || link?.ready != true) return false
+            queue.offer(samples)
+            return true
+        }
 
+    /** Can be repeated. Only a real change does something, so a second Unmute loses no sound. */
     fun setMuted(value: Boolean) {
         synchronized(muteGate) {
+            if (muted == value) return
+            if (!value) openSince = System.nanoTime()
             muted = value
             queue.clear()
         }
@@ -279,6 +300,13 @@ class MicSession(
         fun announce() = publish(
             if (sentMuted) SessionState.Muted(ready.receiverName) else SessionState.Live(ready.receiverName),
         )
+        fun sendMute() {
+            val wantMuted = muted
+            if (wantMuted == sentMuted) return
+            output.write(Messages.encode(MessageType.MUTE, Mute.serializer(), Mute(wantMuted)))
+            sentMuted = wantMuted
+            announce()
+        }
         announce()
         thread(name = "pocketmic-read", isDaemon = true) { receive(reader, current) }
 
@@ -287,12 +315,7 @@ class MicSession(
             current.failure?.let { throw it }
             if (current.closed) return current.closeReason ?: "The connection was lost."
 
-            val wantMuted = muted
-            if (wantMuted != sentMuted) {
-                output.write(Messages.encode(MessageType.MUTE, Mute.serializer(), Mute(wantMuted)))
-                sentMuted = wantMuted
-                announce()
-            }
+            sendMute()
             val now = System.nanoTime()
             if (now - nextPing >= 0) {
                 output.write(Messages.encode(MessageType.PING, Ping.serializer(), Ping(now, true)))
@@ -303,6 +326,8 @@ class MicSession(
 
             val frame = queue.poll(100) ?: continue
             if (muted) continue
+            // The laptop throws sound away until it knows about the Unmute.
+            sendMute()
             output.write(encodeAudioFrame(frame.sequence, frame.sampleIndex, frame.samples))
             framesSent++
         }

@@ -5,11 +5,14 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.AudioRecordingConfiguration
+import android.media.AudioTimestamp
 import android.media.MediaRecorder
 import android.os.Build
 import android.os.Process
+import io.github.hamzax82ik.pocketmic.core.BufferReader
 import io.github.hamzax82ik.pocketmic.core.CaptureLoop
 import io.github.hamzax82ik.pocketmic.core.Recorder
+import io.github.hamzax82ik.pocketmic.core.SoundBuffer
 
 /** What [MicService] needs from a microphone. Tests use a pretend one that never records anything. */
 interface Microphone {
@@ -56,8 +59,23 @@ class AudioCapture private constructor(
             null
         }
 
-        override fun start() = record.startRecording()
-        override fun read(buffer: ShortArray) = record.read(buffer, 0, buffer.size)
+        private val stamp = AudioTimestamp()
+        private val reader = BufferReader(object : SoundBuffer {
+            override fun take(into: ShortArray, offset: Int, count: Int, wait: Boolean) =
+                record.read(into, offset, count, if (wait) AudioRecord.READ_BLOCKING else AudioRecord.READ_NON_BLOCKING)
+
+            override fun recordedAt(sample: Long): Long? {
+                if (record.getTimestamp(stamp, AudioTimestamp.TIMEBASE_MONOTONIC) != AudioRecord.SUCCESS) return null
+                return stamp.nanoTime + (sample - stamp.framePosition) * 1_000_000_000 / record.sampleRate
+            }
+        })
+
+        override fun start() {
+            reader.started()                               // first: nothing can be older than this
+            record.startRecording()
+        }
+        override fun read(buffer: ShortArray) = reader.read(buffer)
+        override fun recordedSince() = reader.recordedSince
         override fun stop() = record.stop()
         override fun release() {
             if (Build.VERSION.SDK_INT >= 29 && callback != null) record.unregisterAudioRecordingCallback(callback)

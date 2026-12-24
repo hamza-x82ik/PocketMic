@@ -11,6 +11,12 @@ interface Recorder {
     /** Waits for samples and returns how many there are, or a negative number after an error. */
     fun read(buffer: ShortArray): Int
 
+    /**
+     * A moment (System.nanoTime) before which nothing from the last [read] was recorded. Null means
+     * that there is no buffer in which old sound could wait: then the beginning of the read counts.
+     */
+    fun recordedSince(): Long? = null
+
     /** Makes a waiting [read] return. May be called from another thread. */
     fun stop()
 
@@ -22,6 +28,8 @@ interface Recorder {
  * Reads a recorder on its own thread and delivers complete 10 ms frames. After an
  * error it opens the recorder again, but never after [stop]. It works without
  * Android, so all of this can be tested on a PC.
+ *
+ * A read can take long. So each frame gets a [FrameNote] that says how old its sound may be.
  */
 class CaptureLoop(
     private var recorder: Recorder,
@@ -76,9 +84,10 @@ class CaptureLoop(
             val assembler = FrameAssembler(sampleRate / 100) { if (running) onFrame(it) }
             val buffer = ShortArray(sampleRate / 100)
             while (running) {
+                val asked = System.nanoTime()
                 val count = recorder.read(buffer)
                 if (count < 0) return
-                if (running) assembler.add(buffer, count)
+                if (running) assembler.add(buffer, count, recorder.recordedSince() ?: asked)
             }
         } catch (_: IllegalStateException) {
             // The recorder could not start or was taken away. The caller decides what to do.

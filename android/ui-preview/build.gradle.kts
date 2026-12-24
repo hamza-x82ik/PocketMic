@@ -7,6 +7,8 @@ plugins {
 
 // The same files that the app uses. They contain no Android code.
 kotlin.sourceSets.named("main") { kotlin.srcDir("../app/src/main/kotlin/io/github/hamzax82ik/pocketmic/ui") }
+// The reviewer's own test, exactly as delivered. See tests/independent/README.md.
+kotlin.sourceSets.named("test") { kotlin.srcDir("../../tests/independent/screens") }
 
 val system = System.getProperty("os.name").lowercase()
 val desktop = if ("windows" in system) "windows-x64" else if ("mac" in system) "macos-arm64" else "linux-x64"
